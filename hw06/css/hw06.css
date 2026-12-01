@@ -17,5 +17,3 @@
 
 /* essay: long URLs in the references may wrap anywhere, so a phone never scrolls sideways */
 .essay ol.refs li { overflow-wrap: anywhere; }
-/* inside the essay the abstract's heading is not a section heading: no rule, no gap above it */
-.essay .abstract h2 { margin-top: 0; padding-top: 0; border-top: none; }

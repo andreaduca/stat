@@ -7,7 +7,7 @@
 
 import { runner } from '../../../assets/js/ui/run.js';
 
-export { legend, evidence, evidenceHtml, figure, svgButton } from '../../../assets/js/ui/figure.js';
+export { legend, evidence, evidenceHtml, figure, svgButton, symbols, viewSwitch } from '../../../assets/js/ui/figure.js';
 export { densityBars, curve, histogram } from '../../../assets/js/ui/plot.js';
 export { sig } from '../../../assets/js/ui/format.js';
 export { abstract, anchor } from '../../../assets/js/ui/dom.js';
@@ -95,29 +95,6 @@ export function mosaic({ table, profiles = null, marginLine = false, label, widt
 export const marginProfiles = (table) => { const C = table.C, N = table.N; return table.rows.map(() => C.map((c) => c / N)); };
 
 /* ---------- tables with margins ---------- */
-
-/** A row of buttons, one of them pressed: switches what a panel shows, in place.
- *  @param {[string, string][]} options  [key, text]  @param {(key: string) => void} onPick */
-export function viewSwitch(options, current, onPick, label) {
-  const group = document.createElement('div');
-  group.className = 'switch';
-  group.setAttribute('role', 'group');
-  group.setAttribute('aria-label', label);
-  for (const [key, text] of options) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = text;
-    b.setAttribute('aria-pressed', String(key === current));
-    if (key === current) b.classList.add('on');
-    b.addEventListener('click', () => {
-      for (const o of group.children) { o.classList.remove('on'); o.setAttribute('aria-pressed', 'false'); }
-      b.classList.add('on'); b.setAttribute('aria-pressed', 'true');
-      onPick(key);
-    });
-    group.append(b);
-  }
-  return group;
-}
 
 const td = (spec, tag = 'td') => {
   const n = document.createElement(tag);

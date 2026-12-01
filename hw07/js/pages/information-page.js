@@ -19,7 +19,7 @@ import { square, tableOf } from '../core/datasets.js';
 import { shiftTable, H_PLAIN } from '../core/secrecy.js';
 import { DEPARTMENTS } from '../../data/berkeley.js';
 import { readInputs, dock, rejected } from './inputs.js';
-import { legend, evidenceHtml, abstract, anchor, residualGrid, getRun, pending, updatingFlag, MUTED } from './widgets.js';
+import { legend, evidenceHtml, abstract, anchor, residualGrid, getRun, pending, updatingFlag, MUTED, symbols } from './widgets.js';
 import { hw07Shell, PAGES, STICKY, MEMORY } from './shell.js';
 
 const HW = 'hw07', OTP_N = 200000, ID_OTP = 30;
@@ -27,10 +27,6 @@ const thin = (n) => nice(n);
 const link = (href, text) => pageLink(PAGES, href, text);
 const T = evidenceHtml('T');
 const bits = (v) => (v >= 0.1 ? v.toFixed(2) : v >= 0.001 ? v.toFixed(4) : v.toExponential(1));
-const symbols = (items) => el('div', { class: 'symbols' }, [
-  el('span', { class: 'label', text: 'Symbols' }),
-  el('ul', {}, items.map(([tex, text]) => el('li', {}, [el('span', { class: 'sym', html: m`${tex}` }), el('span', { html: text })]))),
-]);
 
 const sum = (k) => DEPARTMENTS.reduce((s, d) => s + d.counts[k], 0);
 const POOLED = ContingencyTable.fromCounts(['men', 'women'], ['admitted', 'rejected'], [[sum(0), sum(1)], [sum(2), sum(3)]]);

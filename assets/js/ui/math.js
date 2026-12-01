@@ -127,11 +127,17 @@ function parse(tokens) {
 
 /* ---------- tree → MathML ---------- */
 
+/* An operator name (\lim, \operatorname{…}) is drawn as two elements, the name and an invisible "apply function".
+   Where MathML wants exactly one child (a script's index, half of a fraction, an accent's base) they are
+   grouped into one; as the BASE of a script only the name takes the index, and the "apply" follows it. */
+const one = (n, display) => (n.op ? `<mrow>${ml(n, display)}</mrow>` : ml(n, display));
+const APPLY = '<mo>&#x2061;</mo>';
+
 function ml(n, display) {
   switch (n.k) {
     case 'mi': {
       const variant = n.bold ? ' mathvariant="bold"' : n.upright || [...n.v].length > 1 ? ' mathvariant="normal"' : '';
-      return `<mi${variant}>${esc(n.v)}</mi>${n.op ? '<mo>&#x2061;</mo>' : ''}`;
+      return `<mi${variant}>${esc(n.v)}</mi>${n.op ? APPLY : ''}`;
     }
     case 'mn': return `<mn>${esc(n.v)}</mn>`;
     case 'mo': return `<mo${n.fence ? ` stretchy="${n.stretchy ? 'true' : 'false'}"` : ''}${n.v === '/' || n.v === '|' ? ' lspace="0" rspace="0"' : ''}${n.prefix ? ' form="prefix"' : ''}>${esc(n.v)}</mo>`;
@@ -142,16 +148,19 @@ function ml(n, display) {
     }
     case 'space': return `<mspace width="${n.v}"></mspace>`;
     case 'row': return `<mrow>${n.kids.map((k) => ml(k, display)).join('')}</mrow>`;
-    case 'frac': return `<mfrac>${ml(n.a, display)}${ml(n.b, display)}</mfrac>`;
+    case 'frac': return `<mfrac>${one(n.a, display)}${one(n.b, display)}</mfrac>`;
     case 'sqrt': return `<msqrt>${ml(n.a, display)}</msqrt>`;
-    case 'acc': return `<mover accent="true">${ml(n.a, display)}<mo stretchy="${n.wide ? 'true' : 'false'}">${esc(n.v)}</mo></mover>`;
+    case 'acc': return `<mover accent="true">${one(n.a, display)}<mo stretchy="${n.wide ? 'true' : 'false'}">${esc(n.v)}</mo></mover>`;
     case 'large': return `<mo largeop="true" movablelimits="true">${esc(n.v)}</mo>`;
     case 'script': {
-      const b = ml(n.base, display);
+      const op = !!n.base.op, tail = op ? APPLY : '';
+      const b = ml(op ? { ...n.base, op: false } : n.base, display);
+      const sub = n.sub && one(n.sub, display), sup = n.sup && one(n.sup, display);
       const large = n.base.k === 'large' && display;
-      if (n.sub && n.sup) return large ? `<munderover>${b}${ml(n.sub, display)}${ml(n.sup, display)}</munderover>` : `<msubsup>${b}${ml(n.sub, display)}${ml(n.sup, display)}</msubsup>`;
-      if (n.sub) return large ? `<munder>${b}${ml(n.sub, display)}</munder>` : `<msub>${b}${ml(n.sub, display)}</msub>`;
-      return large ? `<mover>${b}${ml(n.sup, display)}</mover>` : `<msup>${b}${ml(n.sup, display)}</msup>`;
+      const both = sub && sup;
+      const tag = both ? (large ? 'munderover' : 'msubsup') : sub ? (large ? 'munder' : 'msub') : large ? 'mover' : 'msup';
+      const body = `<${tag}>${b}${sub || ''}${sup || ''}</${tag}>`;
+      return op ? `<mrow>${body}${tail}</mrow>` : body;
     }
     default: return '';
   }

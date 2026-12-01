@@ -15,17 +15,13 @@ import { show, onCommit, numberOr } from '../../../assets/js/ui/dock.js';
 import { traces, lemmaTable } from '../core/sidechannel.js';
 import { sideDetectionPath, stream, ID } from '../core/experiments.js';
 import { readInputs, readAlpha, dock, rejected } from './inputs.js';
-import { legend, categoryColors, evidenceHtml, abstract, anchor, getRun, pending, updatingFlag, MUTED } from './widgets.js';
+import { legend, categoryColors, evidenceHtml, abstract, anchor, getRun, pending, updatingFlag, MUTED, symbols } from './widgets.js';
 import { hw07Shell, PAGES, STICKY, MEMORY } from './shell.js';
 
 const HW = 'hw07', KEY = 0xb;
 const thin = (n) => nice(n);
 const link = (href, text) => pageLink(PAGES, href, text);
 const T = evidenceHtml('T'), S = evidenceHtml('S');
-const symbols = (items) => el('div', { class: 'symbols' }, [
-  el('span', { class: 'label', text: 'Symbols' }),
-  el('ul', {}, items.map(([tex, text]) => el('li', {}, [el('span', { class: 'sym', html: m`${tex}` }), el('span', { html: text })]))),
-]);
 
 /* ---------- the dock ---------- */
 

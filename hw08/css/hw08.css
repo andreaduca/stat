@@ -1,0 +1,95 @@
+/* hw08.css — styles used only by this homework. Anything belonging to a
+   shared component (lab panels, essays, evidence labels, charts, the symbols
+   key, the view switch) lives in assets/css/base.css. */
+
+/* the assignment as numbered steps */
+ol.steps { margin: .4em 0 0; padding-left: 1.4em; }
+ol.steps li { margin: 4px 0; }
+.legend + p { margin-top: 14px; }
+
+/* the implication diagram: solid = proved, dashed with a cross = false */
+svg.impl { width: 100%; max-width: 480px; display: block; }
+svg.impl .impl-box { fill: var(--panel-alt); stroke: var(--muted); }
+svg.impl .impl-label { font: 600 14px var(--sans); fill: var(--ink); }
+svg.impl .arrow { cursor: pointer; outline: none; }
+svg.impl .arrow .draw { stroke: var(--muted); stroke-width: 1.6; }
+svg.impl .arrow.holds .draw { stroke: var(--s1); stroke-width: 2.4; }
+svg.impl .arrow.fails .draw { stroke-dasharray: 5 4; }
+svg.impl .arrow .hit { stroke: transparent; stroke-width: 20; }
+svg.impl .arrow .cross { font: 700 15px var(--sans); fill: var(--c-third); paint-order: stroke; stroke: var(--panel); stroke-width: 4px; }
+svg.impl .arrow:hover .draw, svg.impl .arrow:focus-visible .draw, svg.impl .arrow.on .draw { stroke-width: 3.6; }
+svg.impl .arrow.on .hit { stroke: color-mix(in srgb, var(--accent) 16%, transparent); }
+svg.impl .arrow:focus-visible .hit { stroke: color-mix(in srgb, var(--accent) 34%, transparent); }
+.impl-detail { border-left: 3px solid var(--accent); padding: 2px 0 2px 12px; margin: 8px 0 12px; min-height: 8.5em; }
+.impl-detail p { margin: 0 0 6px; }
+.impl-detail .impl-title { font-weight: 650; }
+
+/* convergence and limits: two statements side by side, the status line of E1 */
+.two-box { border: 1px solid var(--line); border-radius: 10px; padding: 4px 14px 10px; }
+.e1-status { font-variant-numeric: tabular-nums; min-height: 3.2em; margin: 6px 0; }
+.impl-partial { margin-top: 14px; }
+.impl-partial ul { margin: 4px 0 0; padding-left: 1.2em; }
+.impl-partial li { margin: 4px 0; }
+/* a pair of columns that stays a pair on a wide screen */
+@media (min-width: 720px) { .cols.two { grid-template-columns: 1fr 1fr; } }
+.impl-wrap.cols .impl-detail { margin-top: 0; }
+.legend + h3.panel-title { margin-top: 20px; }
+ol.proof { margin: 6px 0; padding-left: 1.3em; }
+ol.proof li { margin: 8px 0; }
+.card .cols + h3.panel-title, .card .scroll-x + h3.panel-title, .card details + h3.panel-title, .symbols + h3.panel-title { margin-top: 20px; }
+
+/* why √n: errors as vectors */
+svg.vec { width: 100%; max-width: 460px; display: block; }
+svg.vec .sum { stroke: var(--s1); stroke-width: 1; opacity: .55; }
+svg.vec .sum.big { stroke-width: 2.6; opacity: 1; }
+svg.vec .leg { stroke: var(--s2); stroke-width: 2.4; }
+svg.vec .vlbl { font: 600 12.5px var(--sans); fill: var(--ink); paint-order: stroke; stroke: var(--panel); stroke-width: 4px; }
+
+/* conditional probability: the population bar and its zoom, the tree, the line of odds */
+.cbar { display: flex; height: 34px; border-radius: 6px; overflow: hidden; margin: 4px 0 8px; gap: 2px; }
+.cbar span { display: flex; align-items: center; justify-content: center; min-width: 0; overflow: hidden; white-space: nowrap; font-size: .84rem; }
+.cbar b { color: var(--ink); background: var(--panel); border-radius: 4px; padding: 0 6px; }
+.cbar .c-tp { background: var(--s1); }
+.cbar .c-fn { background: var(--c-third); }
+.cbar .c-fp { background: var(--s2); }
+.cbar .c-tn { background: var(--c-point); }
+svg.tree { width: 100%; max-width: 720px; display: block; }
+svg.tree .e { stroke: var(--muted); stroke-width: 1.6; }
+svg.tree .hot { stroke: var(--s1); stroke-width: 3; }
+svg.tree .hot2 { stroke: var(--s2); stroke-width: 3; }
+svg.tree .tn { fill: var(--ink); }
+svg.tree .tl { font: 600 13px var(--sans); fill: var(--ink); paint-order: stroke; stroke: var(--panel); stroke-width: 4px; }
+svg.tree .tnl { font: 13.5px var(--sans); fill: var(--ink); paint-order: stroke; stroke: var(--panel); stroke-width: 4px; }
+svg.tree .tv { font: 700 14px var(--mono); fill: var(--ink); }
+svg.tree .tv.on { fill: var(--s1); }
+svg.tree .tv.on2 { fill: var(--s2); }
+svg.odds { width: 100%; max-width: 720px; display: block; }
+svg.odds .ax { stroke: var(--muted); stroke-width: 1.4; }
+svg.odds .even { stroke: var(--muted); stroke-dasharray: 5 4; }
+svg.odds .hop { fill: none; stroke: var(--s1); stroke-width: 2.2; }
+svg.odds .hopl { font: 600 12px var(--sans); fill: var(--ink); paint-order: stroke; stroke: var(--panel); stroke-width: 3px; }
+svg.odds .prior { fill: var(--muted); }
+svg.odds .post { fill: var(--s1); }
+svg.odds .tick { font: 11.5px var(--sans); fill: var(--muted); }
+
+.cols + details.explain, .steps + .cols, .steps + .symbols { margin-top: 14px; }
+.legend + .scroll-x { margin-top: 14px; }
+
+/* updating: the posterior mean as a weighted average */
+.wbar { display: flex; height: 30px; border-radius: 6px; overflow: hidden; gap: 2px; margin: 4px 0 6px; }
+.wbar span { display: flex; align-items: center; justify-content: center; min-width: 0; overflow: hidden; white-space: nowrap; font-size: .84rem; }
+.wbar b { color: var(--ink); background: var(--panel); border-radius: 4px; padding: 0 6px; }
+.wbar .w-prior { background: var(--c-point); }
+.wbar .w-data { background: var(--s2); }
+
+/* nature: one item per subject, labelled */
+.nature-item { margin: 14px 0; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.nature-item:last-child { border-bottom: 0; }
+.nature-item h3 { margin: 0 0 4px; font-size: 1rem; color: var(--ink); }
+.nature-item p { margin: 0 0 6px; }
+.nature-item .fig-why { margin: 8px 0 4px; color: var(--muted); }
+.kind { display: inline-block; font-size: .68rem; letter-spacing: .06em; text-transform: uppercase; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); vertical-align: 2px; margin-left: 8px; font-weight: 600; }
+.kind.rigorous { border-color: var(--accent); color: var(--accent); }
+
+/* spacing between a table, a chart, boxes and the text after them */
+.scroll-x + .chart, .scroll-x + .cols, .cols + p, .chart + p { margin-top: 14px; }

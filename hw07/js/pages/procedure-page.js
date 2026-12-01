@@ -20,7 +20,7 @@ import { parseCSV, pairsFrom } from '../core/csv.js';
 import { pText, resultTriple, strengthWord } from '../core/interpret.js';
 import { DATASETS, berkeley, generator, square, fromCSV, tableOf, extend, MAX_LEVELS } from '../core/datasets.js';
 import { readInputs, readAlpha, dock, rejected } from './inputs.js';
-import { mosaic, legend, categoryColors, abstract, anchor, viewSwitch, cellTable, residualCell, validityBadge, evidenceHtml, INK, MUTED } from './widgets.js';
+import { mosaic, legend, categoryColors, abstract, anchor, viewSwitch, cellTable, residualCell, validityBadge, evidenceHtml, INK, MUTED, symbols } from './widgets.js';
 import { hw07Shell, PAGES, STICKY, MEMORY } from './shell.js';
 
 const link = (href, text) => pageLink(PAGES, href, text);
@@ -30,10 +30,6 @@ const pc1 = (x) => pct(x, 1);
 const num = (x, d = 2) => x.toFixed(d);
 
 /** A small key under a formula: what each symbol stands for. @param {[string, string][]} items [TeX, meaning] */
-const symbols = (items) => el('div', { class: 'symbols' }, [
-  el('span', { class: 'label', text: 'Symbols' }),
-  el('ul', {}, items.map(([tex, text]) => el('li', {}, [el('span', { class: 'sym', html: m`${tex}` }), el('span', { html: text })]))),
-]);
 const examples = (labels) => `${labels.slice(0, 3).map((l) => `“${l}”`).join(', ')}${labels.length > 3 ? ', …' : ''}`;
 
 /* ---------- this page's row in the dock ---------- */

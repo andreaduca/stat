@@ -15,17 +15,13 @@ import { chiSquare, effectSizes, cmh } from '../core/tests.js';
 import { pText } from '../core/interpret.js';
 import { DEPARTMENTS, SOURCE } from '../../data/berkeley.js';
 import { readInputs, readAlpha, dock, rejected } from './inputs.js';
-import { mosaic, legend, categoryColors, evidenceHtml, abstract, anchor, dagFigure } from './widgets.js';
+import { mosaic, legend, categoryColors, evidenceHtml, abstract, anchor, dagFigure, symbols } from './widgets.js';
 import { hw07Shell, PAGES, STICKY, MEMORY } from './shell.js';
 
 const HW = 'hw07';
 const link = (href, text) => pageLink(PAGES, href, text);
 const T = evidenceHtml('T'), O = evidenceHtml('O'), S = evidenceHtml('S');
 const pc = (x, d = 1) => `${(100 * x).toFixed(d)} %`;
-const symbols = (items) => el('div', { class: 'symbols' }, [
-  el('span', { class: 'label', text: 'Symbols' }),
-  el('ul', {}, items.map(([tex, text]) => el('li', {}, [el('span', { class: 'sym', html: m`${tex}` }), el('span', { html: text })]))),
-]);
 
 /* ---------- the data, read once ---------- */
 

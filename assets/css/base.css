@@ -502,3 +502,23 @@ button.mini { min-height: 28px; padding: 2px 8px; font-size: .82rem; }
 /* a boxed conclusion inside a panel; a table of words: left-aligned (with .prose, in the text font) */
 .inset { border: 1px solid var(--line); border-radius: 8px; padding: 4px 16px 8px; margin-top: 16px; }
 table.data.words td, table.data.words th { text-align: left; }
+
+/* ---------- from hw07, shared with hw08 (Dec 2026) ---------- */
+/* a row of view buttons, one pressed */
+.switch { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 10px; }
+.switch button { min-height: 30px; padding: 3px 10px; font-size: .86rem; }
+.switch button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+
+/* the key under a formula: each symbol and what it stands for */
+.symbols { background: var(--panel-alt); border-radius: 8px; padding: 6px 12px 8px; margin: 4px 0 10px; font-size: .84rem; }
+.symbols .label { font-size: .68rem; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+.symbols ul { list-style: none; margin: 2px 0 0; padding: 0; }
+.symbols li { display: grid; grid-template-columns: minmax(64px, max-content) 1fr; gap: 10px; padding: 1px 0; align-items: baseline; }
+.symbols .sym { white-space: nowrap; }
+
+/* tables of sentences: cells wrap, rows align at the top */
+table.data.wrap td, table.data.wrap th { white-space: normal; vertical-align: top; }
+table.data.wrap td:first-child { white-space: nowrap; }
+
+/* inside the essay the abstract's heading is not a section heading: no rule, no gap above it */
+.essay .abstract h2 { margin-top: 0; padding-top: 0; border-top: none; }

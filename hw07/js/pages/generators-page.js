@@ -18,7 +18,7 @@ import { lcg, stickyW } from '../core/generators.js';
 import { generatorTables, detectionPath, stream, ID } from '../core/experiments.js';
 import { pText } from '../core/interpret.js';
 import { readInputs, readAlpha, dock, rejected } from './inputs.js';
-import { residualGrid, legend, evidenceHtml, abstract, anchor, getRun, pending, updatingFlag, MUTED } from './widgets.js';
+import { residualGrid, legend, evidenceHtml, abstract, anchor, getRun, pending, updatingFlag, MUTED, symbols } from './widgets.js';
 import { hw07Shell, PAGES, STICKY, MEMORY } from './shell.js';
 
 const HW = 'hw07', K = 16, DF = (K - 1) ** 2;
@@ -28,10 +28,6 @@ const T = evidenceHtml('T'), S = evidenceHtml('S');
 const hex = (w) => w.toString(16).toUpperCase().padStart(8, '0');
 
 /** The key under a formula (as on the procedure page). */
-const symbols = (items) => el('div', { class: 'symbols' }, [
-  el('span', { class: 'label', text: 'Symbols' }),
-  el('ul', {}, items.map(([tex, text]) => el('li', {}, [el('span', { class: 'sym', html: m`${tex}` }), el('span', { html: text })]))),
-]);
 
 /* ---------- this page's row in the dock ---------- */
 

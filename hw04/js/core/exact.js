@@ -260,13 +260,9 @@ export function expectedMaxNormal(m) {
 /** ln B(x, y) = ln Γ(x) + ln Γ(y) − ln Γ(x + y). */
 const lnBeta = (x, y) => lnGamma(x) + lnGamma(y) - lnGamma(x + y);
 
-/** Beta(α, β) density at x ∈ (0, 1): x^(α−1)(1 − x)^(β−1)/B(α, β).
- *  The large-n limit of the histogram of Sₙ/n when each attacker has its own
- *  pⱼ ~ Beta(α, β): Sₙ/n → pⱼ, so the spread converges to the law of pⱼ. */
-export function betaPdf(x, a, b) {
-  if (x <= 0 || x >= 1) return 0;
-  return Math.exp((a - 1) * Math.log(x) + (b - 1) * Math.log1p(-x) - lnBeta(a, b));
-}
+/* the Beta(α, β) density moved to assets/js/core/numeric.js (Dec 2026, shared with hw08). Here it is the
+   large-n limit of the histogram of Sₙ/n when each attacker has its own pⱼ ~ Beta(α, β): Sₙ/n → pⱼ. */
+export { betaPdf } from '../../../assets/js/core/numeric.js';
 
 /** P(Sₙ = k) for heterogeneous attackers: the Beta-binomial law
  *  C(n, k)·B(k + α, n − k + β)/B(α, β) (average of Binomial(n, p) over p ~ Beta).

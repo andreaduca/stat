@@ -252,3 +252,19 @@ export function tInv(p, k) {
  *  Category: reference law (the ends of the χ² interval for σ²).
  *  Example: k = 9 → 2.7003895 (p = 0.025), 19.022768 (p = 0.975). */
 export const chi2Inv = (p, k) => invert((x) => chi2Cdf(x, k), p, 0, Math.max(1, 2 * k));
+
+/* ---------- Beta (from hw04 and hw08, shared Dec 2026) ---------- */
+
+/** Beta(a, b) density at x ∈ (0, 1): x^(a−1)(1 − x)^(b−1)/B(a, b), computed in logs.
+ *  Category: reference law (the conjugate prior and posterior of a probability, hw08). */
+export function betaPdf(x, a, b) {
+  if (x <= 0 || x >= 1) return 0;
+  const lnB = lnGamma(a) + lnGamma(b) - lnGamma(a + b);
+  return Math.exp((a - 1) * Math.log(x) + (b - 1) * Math.log1p(-x) - lnB);
+}
+
+/** Quantile of Beta(a, b): the x with I_x(a, b) = p.
+ *  Category: reference law (the ends of an equal-tailed credible interval).
+ *  Bisection on [0, 1] to 1e−14, like tInv and chi2Inv above.
+ *  Examples: betaInv(0.025, 8, 14) = 0.18107; betaInv(0.95, 1, 51) = 0.0570480 (= 1 − 0.05^{1/51}). */
+export const betaInv = (p, a, b) => invert((x) => betaInc(x, a, b), p, 0, 1);
