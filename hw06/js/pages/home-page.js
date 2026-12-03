@@ -1,7 +1,7 @@
-/* home-page.js — the hw06 home page: the honesty note, the exercise, how the
-   homework reads it, the whole homework in one picture (sin x cut vertically and
-   horizontally; the bell curve with the tail Φ(x) shaded), the visual language
-   of every plot, and the pages in reading order. No dock: nothing here is random. */
+/* home-page.js — the hw06 home page: the honesty note, the exercise, the whole
+   homework in one picture (sin x cut vertically and horizontally; the bell curve
+   with the tail Φ(x) shaded), and the pages in reading order. No dock: nothing
+   here is random. */
 
 import { el, explain, pageLink, pageList } from '../../../assets/js/ui/dom.js';
 import { startPage } from '../../../assets/js/ui/page.js';
@@ -24,25 +24,6 @@ function exercise() {
   ]);
 }
 
-function decisions() {
-  return el('div', { class: 'card' }, [
-    el('h2', { text: 'How these pages read the exercise' }),
-    el('ul', {}, [
-      el('li', { html: `<strong>The bridge between the two integrals</strong> is the layer-cake formula ${m`\int_\Omega f = m\,\lambda(\Omega) + \int_m^M \lambda\{f > t\}\,dt`}: Lebesgue's integral is an ordinary one-dimensional integral over heights, of the measure of each preimage. So "Lebesgue numerics" means: pick levels ${m`t_k`}, compute ${m`\lambda\{f > t_k\}`}, add up. The whole difficulty moves into computing those measures.` }),
-      el('li', { html: '<strong>Three ways to measure a preimage</strong>, each with its cost counted: an analytic inverse (free, but someone did the work by hand), root finding on each monotone piece (pays in evaluations of f), Monte Carlo (pays in samples). Counting grid points is shown once, as the proof that it gives back a Riemann sum.' }),
-      el('li', { html: `<strong>Eleven integrands</strong>: smooth ones (${m`\sin x`}, ${m`x^2`}, ${m`\sin x/x`}), steps on and off the grid, a kink, a singularity (${m`x^{-1/2}`}), infinitely many oscillations (${m`\sin(1/x)`}), and the pathological ones: Dirichlet, Thomae, a fat Cantor set, ${m`\sin x/x`} on ${m`[0, \infty)`}, the Cantor function.` }),
-      el('li', { html: `<strong>Target for ${m`\Phi`}</strong>: full double-precision <em>relative</em> accuracy, tails included, for every ${m`x \ge -37.5`} (where ${m`\Phi(x)`} is still a normal double), and ${m`\ln \Phi`} beyond. A tail probability of ${m`10^{-20}`} with an absolute error of ${m`10^{-16}`} is not an answer.` }),
-      el('li', { html: '<strong>The reference</strong>: 80-digit values computed by two independent methods (a positive series and Laplace\'s continued fraction, in Python\'s <code>decimal</code>), which agree to 68 digits or more; and the NIST/SEMATECH normal table as the web reference.' }),
-      el('li', { html: '<strong>Four extensions</strong> towards inference and security: p-values and 5σ, Gaussian sampling for lattice cryptography, statistical distance and differential privacy, Monte Carlo as Lebesgue.' }),
-    ]),
-    explain([
-      'Every numerical result is shown with its error against a known reference, and every comparison between methods shows both accuracy and cost: a method that is accurate but takes a million evaluations is not better than one that is slightly less accurate in a hundred.',
-      'Claims carry their evidence: <span class="evidence theorem">theorem</span> proved in the notes, <span class="evidence measurement">measured</span> on these pages, <span class="evidence record">source</span> from the literature (to be checked), <span class="evidence opinion">opinion</span>.',
-    ]),
-  ]);
-}
-
-/** The overview figure: one function cut two ways, and the integral of Ex. 2. */
 function overview() {
   const f1 = FUNCTIONS.f1, N = 8, K = 6, PI = Math.PI;
   const fx = curve(Math.sin, 0, PI);
@@ -109,20 +90,6 @@ function overview() {
   ]);
 }
 
-function language() {
-  return el('div', { class: 'card' }, [
-    el('h2', { text: 'How to read every plot' }),
-    el('ul', {}, [
-      el('li', { html: '<strong>Riemann</strong>: vertical rectangles and their curves, in one colour (teal-green).' }),
-      el('li', { html: '<strong>Lebesgue</strong>: horizontal slabs, with their preimages marked on the x-axis, in another (orange).' }),
-      el('li', { html: '<strong>Reference values</strong>: a solid line in the text colour. Errors are always against a reference, on logarithmic axes.' }),
-      el('li', { html: `<strong>The methods for ${m`\Phi`}</strong> get six further colours, each with a text label and, where curves cross, a dash pattern.` }),
-    ]),
-    legend([['bar', RIEMANN, 'Riemann'], ['band', LEBESGUE, 'Lebesgue'], ['line', REF, 'reference']]),
-    el('p', { class: 'small muted', text: 'Nothing depends on colour alone: every series has a text label. Every experiment shows its sizes and seed, and exports its numbers as CSV or JSON and its figures as SVG.' }),
-  ]);
-}
-
 startPage({
   shell: hw06Shell('index.html'),
   sticky: STICKY,
@@ -132,14 +99,14 @@ startPage({
       question: 'Two ways to measure an area — cut the domain (Riemann) or cut the range and measure the preimages (Lebesgue) — compared on functions from smooth to pathological; then the area every z-test needs, Φ(x), which has no formula and must be computed to full precision in its tails.',
       findings: [
         '<strong>Riemann vs Lebesgue</strong>: the same limit for every Riemann-integrable function, at different speeds — Riemann suffers where f is steep or jumps, Lebesgue where f is flat — and the real cost of Lebesgue is computing each preimage.',
-        '<strong>Where they differ</strong>: only when Riemann’s integral does not exist (Dirichlet, a fat Cantor set) or is improper (sin x/x on [0, ∞)); and a computer cannot even see irrational numbers.',
+        '<strong>Where they differ</strong>: only when Riemann’s integral does not exist (Dirichlet) or is improper (sin x/x on [0, ∞)); and a computer cannot even see irrational numbers.',
         '<strong>Computing Φ</strong>: a series near 0 and a continued fraction in the tails give 7.6·10⁻¹⁵ relative accuracy everywhere, checked against 80-digit values and the NIST table; subtracting from 1 loses every digit below x = −8.3.',
         '<strong>Why no formula</strong>: Liouville’s theorem proves that no combination of elementary functions gives Φ; naming it erf adds knowledge, not digits.',
-        '<strong>Where it matters</strong>: p-values at 5σ, the tables of lattice-crypto samplers (whose precision is a statistical distance and whose timing can leak), the noise of differential privacy, and Monte Carlo in ten dimensions all rest on the same tail of Φ.',
+        '<strong>Sampling</strong>: Monte Carlo, a third way to integrate, loses to grids in one dimension and wins in many.',
       ],
       scope: 'homework',
-      sections: [['exercise', 'The exercise'], ['decisions', 'How these pages read it'], ['overview', 'The whole homework in one picture'], ['language', 'How to read every plot'], ['pages', 'The pages']],
+      sections: [['exercise', 'The exercise'], ['overview', 'The whole homework in one picture'], ['pages', 'The pages']],
     }),
-    el('p', { class: 'notice', text: NOTICE }), anchor('exercise', exercise()), anchor('decisions', decisions()), anchor('overview', overview()), anchor('language', language()), anchor('pages', pageList(PAGES)),
+    el('p', { class: 'notice', text: NOTICE }), anchor('exercise', exercise()), anchor('overview', overview()), anchor('pages', pageList(PAGES)),
   ],
 });

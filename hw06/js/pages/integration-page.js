@@ -2,8 +2,8 @@
    rectangles and Lebesgue's slabs side by side (hover a slab, or move the level
    slider, to see its preimage) with the distribution function under them; E2 the
    convergence of every rule with fitted slopes and the limit-agreement table; E3
-   error against cost; E4 the coins: a grid-count layer cake is the midpoint sum
-   sorted. The numbers come from the worker; this file only draws. */
+   error against cost; then where the two behave differently (pathological.js: Dirichlet,
+   Thomae, sin x/x on [0, ∞)). The numbers come from the worker; this file only draws. */
 
 import { el, field } from '../../../assets/js/ui/dom.js';
 import { startPage } from '../../../assets/js/ui/page.js';
@@ -14,11 +14,12 @@ import { m, M } from '../../../assets/js/ui/math.js';
 import { show, onCommit } from '../../../assets/js/ui/dock.js';
 import { FUNCTIONS, FUNCTION_IDS } from '../core/functions.js';
 import { RULES } from '../core/riemann.js';
-import { AnalyticMeasure, RootFindingMeasure, MonteCarloMeasure, GridCountMeasure, layerCakeExact } from '../core/lebesgue.js';
+import { AnalyticMeasure, RootFindingMeasure, MonteCarloMeasure, GridCountMeasure } from '../core/lebesgue.js';
 import { muSinInv } from '../core/functions.js';
 import { PROVIDERS, stream, ID } from '../core/experiments.js';
 import { readInputs, readIntegration, dock, rejected } from './inputs.js';
 import { RIEMANN, LEBESGUE, REF, MUTED, legend, figure, svgButton, evidenceHtml, getRun, pending, updatingFlag, abstract, anchor } from './widgets.js';
+import { whenTheyDiffer, p1, p2, p4 } from './pathological.js';
 import { hw06Shell, STICKY, MEMORY } from './shell.js';
 
 /* ---------- names, choices, and this page's row in the dock ---------- */
@@ -27,7 +28,7 @@ import { hw06Shell, STICKY, MEMORY } from './shell.js';
 const PLAIN = {
   f1: 'f1 · sin x on [0, π]', f2: 'f2 · x² on [0, 1]', f3: 'f3 · step 1 → 3 at ½', f3p: 'f3′ · step 1 → 3 at 1/√2',
   f4: 'f4 · |x − ½|', f5: 'f5 · 1/√x on (0, 1]', f6: 'f6 · indicator of [0, ½)', f7: 'f7 · sin x / x on [0, π]',
-  f8: 'f8 · sin(1/x) on (0, 1]', P3: 'P3 · fat Cantor indicator', P5: 'P5 · Cantor function',
+  f8: 'f8 · sin(1/x) on (0, 1]',
 };
 const RULE_IDS = Object.keys(RULES), PROVIDER_IDS = Object.keys(PROVIDERS);
 /** Where λ{f > t} has a square-root cusp: the critical values of f (f′ = 0 at an interior max/min or at a flat end). */
@@ -63,9 +64,9 @@ const OWN = {
   },
   summary: (v) => `${v.f === 'f3p' ? 'f3′' : v.f} · ${RULES[v.rule].label} N = ${nice(v.N)} · ${PROVIDERS[v.mp].label.split(' (')[0]} K = ${nice(v.K)}`,
   notes: [
-    '<strong>function</strong>: the integrand of E1–E4. Each one is in the collection for a reason, given under E1.',
+    '<strong>function</strong>: the integrand of E1–E3. Each one is in the collection for a reason, given under E1.',
     '<strong>rule, N</strong>: how Riemann cuts the domain: N equal cells, one height per cell (left end, right end, midpoint), or a straight line (trapezoid) or parabola (Simpson) through the cell ends.',
-    '<strong>measure, K</strong>: how Lebesgue cuts the range: K equal levels between the minimum and the maximum of f, and how the measure of each preimage λ{f > t} is obtained — from a formula (analytic), by solving f(x) = t on each monotone piece (root finding, paid in evaluations of f), from N random points (Monte Carlo), or by counting the N grid midpoints (grid count: the one that turns out to be a Riemann sum in disguise, E4).',
+    '<strong>measure, K</strong>: how Lebesgue cuts the range: K equal levels between the minimum and the maximum of f, and how the measure of each preimage λ{f > t} is obtained — from a formula (analytic), by solving f(x) = t on each monotone piece (root finding, paid in evaluations of f), from N random points (Monte Carlo), or by counting the N grid midpoints (grid count: a Riemann sum in disguise, since sorting the grid values changes nothing).',
   ],
 };
 
@@ -134,7 +135,7 @@ function provider(fn, mp, N, seed) {
 const ROLE = {
   f1: 'smooth, flat top', f2: 'flat at 0; Simpson exact', f3: 'jump on the grid', f3p: 'jump off the grid',
   f4: 'kink; linear λ{f > t}', f5: 'unbounded at 0', f6: 'indicator (simple function)', f7: 'preimage needs root finding',
-  f8: 'infinitely many oscillations', P3: 'not Riemann integrable', P5: 'flat almost everywhere',
+  f8: 'infinitely many oscillations',
 };
 const DOMAIN = { f5: '(0, 1]', f8: '(0, 1]' };
 const html = (s) => el('span', { html: s });
@@ -174,7 +175,7 @@ function theory(sel) {
           el('li', { html: `<strong>root finding</strong>: solve ${m`f(x) = t`} on each monotone piece (costs evaluations of f);` }),
           el('li', { html: '<strong>Monte Carlo</strong>: the fraction of random points above t (costs noise).' }),
         ]),
-        el('p', { class: 'small muted', text: 'Counting grid points looks like a fourth way, but gives back a Riemann sum (E4).' })]),
+        el('p', { class: 'small muted', text: 'Counting grid points looks like a fourth way, but gives back the midpoint sum, only sorted.' })]),
     ]),
     el('h3', { class: 'panel-title', text: 'The functions (▶ = chosen in the dock)' }),
     table(['', 'f', 'exact integral', 'what it tests'], fns, 'prose words'),
@@ -371,8 +372,6 @@ function highlight(fid, res) {
     case 'f5': return `The singularity caps every Riemann rule at <strong>N⁻¹ᐟ²</strong> (midpoint ${s('midpoint')}). The layer cake on a geometric t-grid with the exact tail is <strong>exact from K = 10</strong>.`;
     case 'f6': return 'An indicator is a simple function: <strong>the layer cake and the lower sum are exact</strong> (height × measure). Trapezoid and Simpson pay for the jump.';
     case 'f8': return `Near 0 the oscillations make the Riemann errors jump around (midpoint fit ${s('midpoint')}); the layer cake with the series measure falls steadily (<strong>${s('layercake')}</strong>). K stops at 2000: the series costs 10⁵ terms per level.`;
-    case 'P3': return 'Not Riemann integrable, yet every point-tag sum lands near ½ (Pathological page). The layer cake with the exact measure is exact.';
-    case 'P5': return `The Cantor function has a jump in λ{C > t} at every dyadic level: the layer cake is slow (<strong>${s('layercake')}</strong>) while the midpoint rule is fine (${s('midpoint')}).`;
     default: return '';
   }
 }
@@ -518,69 +517,6 @@ function e3(sel, inputs, redraw) {
   });
 }
 
-/* ---------- E4 · Lebesgue's coins ---------- */
-
-let coinsSorted = false;
-
-function coins(fn) {
-  const n = 24, h = (fn.b - fn.a) / n;
-  const vals = Array.from({ length: n }, (_, i) => fn.f(fn.a + (i + 0.5) * h));
-  const order = vals.map((_, i) => i).sort((a, b) => vals[b] - vals[a]);
-  const rank = new Array(n); order.forEach((i, r) => { rank[i] = r; });
-  const W = 860, H = 220, pad = 30, bw = (W - 2 * pad) / n;
-  const lo = Math.min(0, ...vals), hi = Math.max(...vals.map((v) => Math.min(v, 1e3)));
-  const Y = (v) => H - pad - ((Math.min(v, hi) - lo) / (hi - lo)) * (H - 2 * pad);
-  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `the ${n} midpoint values of f as bars, which can be sorted by height` });
-  svg.append(svgEl('line', { x1: pad, x2: W - pad, y1: Y(0), y2: Y(0), stroke: 'var(--muted)' }));
-  const bars = vals.map((v, i) => {
-    const r = svgEl('rect', { x: pad + i * bw + 1, y: Math.min(Y(v), Y(0)), width: bw - 2, height: Math.abs(Y(0) - Y(v)), fill: v >= 0 ? LEBESGUE : RIEMANN, class: 'coin' });
-    svg.append(r);
-    return r;
-  });
-  const place = (sorted) => bars.forEach((r, i) => { r.style.transform = `translateX(${((sorted ? rank[i] : i) - i) * bw}px)`; });
-  const wrap = el('div', { class: 'chart coins' }, [svg]);
-  const button = el('button', { type: 'button', text: coinsSorted ? 'Put them back in order of x' : 'Sort the coins by value',
-    onclick: () => { coinsSorted = !coinsSorted; place(coinsSorted); button.textContent = coinsSorted ? 'Put them back in order of x' : 'Sort the coins by value'; } });
-  requestAnimationFrame(() => place(coinsSorted));
-  const total = vals.reduce((s, v) => s + v, 0) * h;
-  return { wrap, button, total, n };
-}
-
-function e4(sel) {
-  const fn = FUNCTIONS[sel.f];
-  const c = coins(fn);
-  const N = Math.min(sel.N, 100000);
-  const rowsFor = (id, n) => {
-    const g = FUNCTIONS[id], mid = RULES.midpoint.run(g, n).value, cake = layerCakeExact(new GridCountMeasure(g, n)).value;
-    return { f: id, N: n, midpoint: mid, gridLayerCake: cake, rel: Math.abs(mid - cake) / Math.abs(mid) };
-  };
-  const rows = [...new Set([sel.f, 'f1', 'f2', 'f7'])].map((id) => rowsFor(id, id === sel.f ? N : 1000));
-  const worst = Math.max(...rows.map((r) => r.rel));
-  return labPanel({
-    hw: 'hw06', id: 'E4', title: 'E4 · Lebesgue’s coins', name: `E4-${sel.f}-N${N}`,
-    question: `If the measures ${m`\lambda\{f > t\}`} come from counting grid points, is the layer cake a new method, or the midpoint sum in another order?`,
-    steps: [
-      `the midpoint values ${m`f(x_i)`} are coins, one per cell;`,
-      'sort them by value: the total cannot change;',
-      'cut the sorted pile by levels: that is the layer cake on grid-count measures. Compare it with the midpoint sum.',
-    ],
-    view: () => ({
-      answer: { text: `<strong>The same number</strong>: at most ${e2s(worst, 1)} apart (relative), the rounding of adding the same terms in another order.`, ok: worst <= 1e-12 },
-      body: [
-        ...section(1, `${c.n} coins of ${PLAIN[sel.f]}`, `Sorting changes the order, not the total ${m`\sum f(x_i)\,h = ${sig(c.total, 10)}`}. Sorted, the pile read sideways is the grid-count ${m`\lambda\{f > t\}`}.`),
-        c.wrap, el('div', { class: 'row' }, [c.button]),
-        ...section(2, 'The numbers', `The chosen function at ${m`N = ${nice(N)}`}, and f1, f2, f7 at ${m`N = 1000`}.`),
-        table(['function', 'N', 'midpoint sum', 'grid-count layer cake', 'relative difference'], rows.map((r) => [PLAIN[r.f], nice(r.N), sig(r.midpoint, 15), sig(r.gridLayerCake, 15), e2s(r.rel, 1)])),
-        el('blockquote', { class: 'small', html: `“I have to pay a certain sum, which I have collected in my pocket. I take the bills and coins out of my pocket and give them to the creditor in the order I find them until I have reached the total sum. This is the Riemann integral. But I can proceed differently. After I have taken all the money out of my pocket I order the bills and coins according to identical values and then I pay the several heaps one after the other to the creditor. This is my integral.” — Henri Lebesgue, as quoted in English translation in the literature ${evidenceHtml('S')} <span class="muted">(wording and source to be checked)</span>` }),
-      ],
-      rows,
-      summary: { f: sel.f, rows },
-    }),
-    why: `counting grid points gives back Riemann: a real Lebesgue method needs measures that do not come from a grid — a formula, root finding, or random points (notes: Layer-cake formula, Cor. 3).`,
-    notes: ['The same identity is why Monte Carlo is "Lebesgue": the layer cake built on a random sample equals the sample mean times λ(Ω), i.e. plain Monte Carlo (Monte Carlo page).'],
-  });
-}
-
 /* ---------- the page ---------- */
 
 startPage({
@@ -596,16 +532,17 @@ startPage({
     const redraw = () => api.draw();
     return [
       abstract({
-        question: 'Riemann cuts the <em>domain</em> into cells; Lebesgue cuts the <em>range</em> into levels and measures the preimages. Do the two reach the same integral, how fast, and at what cost?',
+        question: 'Riemann cuts the <em>domain</em> into cells; Lebesgue cuts the <em>range</em> into levels and measures the preimages. Do the two reach the same integral, how fast, at what cost, and where do they behave differently?',
         findings: [
           '<strong>Same limit.</strong> For every Riemann-integrable function of the collection the two agree: on sin x they are 5·10⁻⁹ apart at 10⁵ cells and levels (E2).',
           '<strong>Different speed.</strong> Riemann suffers where f is steep, jumps or blows up (1/√x converges like N⁻¹ᐟ²); Lebesgue where f is flat (sin x: error ∝ K⁻¹·⁵ instead of K⁻²).',
           '<strong>The real cost is the preimage.</strong> With root finding, an error of 10⁻⁶ on sin x takes 94 372 evaluations of f, against 51 for Simpson (E3); with a formula for the measure it takes none.',
-          '<strong>Counting grid points is not Lebesgue</strong>: it gives back the midpoint sum, to 2·10⁻¹⁵ (E4).',
+          '<strong>Where they differ</strong>: only when Riemann’s integral does not exist (Dirichlet: rational tags give 1, irrational tags 0) or is only an improper limit (sin x/x on [0, ∞) converges to π/2, but ∫|f| grows without bound). Thomae, discontinuous at every rational, is still integrable.',
         ],
-        sections: [['theory', 'Two cuts, one integral'], ['E1', 'E1 · the two pictures'], ['E2', 'E2 · convergence'], ['E3', 'E3 · efficiency'], ['E4', 'E4 · Lebesgue’s coins']],
+        sections: [['theory', 'Two cuts, one integral'], ['E1', 'E1 · the two pictures'], ['E2', 'E2 · convergence'], ['E3', 'E3 · efficiency'], ['differ', 'Where they differ'], ['P1', 'P1 · Dirichlet'], ['P2', 'P2 · Thomae'], ['P4', 'P4 · sin x / x on [0, ∞)']],
       }),
-      anchor('theory', theory(sel)), anchor('E1', e1(sel, page, inputs, redraw)), anchor('E2', e2(sel, redraw)), anchor('E3', e3(sel, inputs, redraw)), anchor('E4', e4(sel)),
+      anchor('theory', theory(sel)), anchor('E1', e1(sel, page, inputs, redraw)), anchor('E2', e2(sel, redraw)), anchor('E3', e3(sel, inputs, redraw)),
+      anchor('differ', whenTheyDiffer()), anchor('P1', p1()), anchor('P2', p2(redraw)), anchor('P4', p4(redraw)),
     ];
   },
 });

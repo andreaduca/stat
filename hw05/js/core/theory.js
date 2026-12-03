@@ -28,14 +28,6 @@ export const varPlugIn = (dist, n) => ((n - 1) / n) ** 2 * varS2(dist, n);
 /** E[SS/n] = (n − 1)/n·σ²: biased low by σ²/n (Bessel, [[Sum of squares and sample variance]] Lemma 2). */
 export const meanPlugIn = (dist, n) => ((n - 1) / n) * dist.variance;
 
-/** Cov(x̄, s²) = μ₃/n.
- *  Category: exact formula ([[Variance of the sample variance]] Lemma D). For right-skewed
- *  scores (μ₃ > 0) a hacker with a high mean also looks more erratic. */
-export const covMeanS2 = (dist, n) => dist.mu3 / n;
-
-/** The correlation μ₃/(n·√(Var x̄·Var s²)), what the (x̄, s²) scatter should show. */
-export const corrMeanS2 = (dist, n) => covMeanS2(dist, n) / Math.sqrt(varMean(dist, n) * varS2(dist, n));
-
 /** c₄(n) = √(2/(n − 1))·Γ(n/2)/Γ((n − 1)/2), so that E[s] = c₄σ for NORMAL data.
  *  Category: exact formula. s² is unbiased but s = √s² is not (Jensen,
  *  [[Estimators - bias, variance and MSE]] Lemma 3): c₄(2) = 0.798, c₄(10) = 0.973. */
@@ -69,17 +61,6 @@ export function chi2CoverageLimit(kappa, level = 0.95) {
   const z = normInv(1 - (1 - level) / 2);
   return 2 * normCdf(z * Math.sqrt(2 / (2 + kappa))) - 1;
 }
-
-/* ---------- the exponentially weighted baseline ---------- */
-
-/** Stationary moments of the exponentially weighted baseline on i.i.d. data:
- *    Var(m) = α/(2 − α)·σ²,   E v = 2(1 − α)/(2 − α)·σ².
- *  Category: exact formula ([[Exponentially weighted mean and variance]] Lemma 3).
- *  The mean never settles (variance ≈ ασ²/2): the price of being able to follow a change. */
-export const ewStationary = (alpha, sigma2) => ({
-  varMean: (alpha / (2 - alpha)) * sigma2,
-  meanVar: ((2 * (1 - alpha)) / (2 - alpha)) * sigma2,
-});
 
 /* ---------- how many systems a defender must watch ---------- */
 

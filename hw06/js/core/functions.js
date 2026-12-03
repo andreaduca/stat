@@ -1,14 +1,14 @@
 /* functions.js — the collection of integrands of Ex. 1 (f1–f8, f3′) and the two
-   pathological ones that still make sense in floating point (P3 fat Cantor
-   indicator, P5 Cantor function). Each one carries what both kinds of numerics
+   pathological one that still makes sense in floating point (P3, the fat Cantor
+   indicator, used by the Monte Carlo page). Each one carries what both kinds of numerics
    need: f itself (every call counted), the exact integral, the range, the exact
    distribution function t ↦ λ{f > t} where it is known, the monotone pieces
    (for root finding and for Darboux bounds). Pure, no DOM.
-   Note 01 §2 (the collection and why each member is there); note 02 (P3, P5);
+   Note 01 §2 (the collection and why each member is there); note 02 (P3);
    [[Layer-cake formula]]. */
 
 import { brent } from './roots.js';
-import { inFatCantor, fatCantorCellMeets, cantorFunction, cantorInverse } from './pathological.js';
+import { inFatCantor, fatCantorCellMeets } from './pathological.js';
 
 const PI = Math.PI;
 
@@ -196,16 +196,11 @@ export const FUNCTIONS = {
     g.bounds = (l, r) => ({ inf: r > l ? 0 : inFatCantor(l), sup: fatCantorCellMeets(l, r) ? 1 : 0 });
     return g;
   })(),
-  P5: new Integrand({
-    id: 'P5', label: String.raw`C(x),\ \text{the Cantor function}`, why: 'continuous and increasing, constant off a null set: Riemann and Lebesgue agree on ½; the distribution function is a mirror image of C.',
-    f: cantorFunction, a: 0, b: 1, exact: 0.5, range: [0, 1],
-    muGt: (t) => (t < 0 ? 1 : t >= 1 ? 0 : 1 - cantorInverse(t)),
-    pieces: [{ lo: 0, hi: 1, dir: 'inc', fLo: 0, fHi: 1 }],
-  }),
 };
 
 /** The order of the function picker. */
-export const FUNCTION_IDS = ['f1', 'f2', 'f3', 'f3p', 'f4', 'f5', 'f6', 'f7', 'f8', 'P3', 'P5'];
+/* the integrands of the integration page; P3 (the fat Cantor indicator) stays in FUNCTIONS for the Monte Carlo page */
+export const FUNCTION_IDS = ['f1', 'f2', 'f3', 'f3p', 'f4', 'f5', 'f6', 'f7', 'f8'];
 
 /** The Riemann-integrable members (P3 is not; f5 only as an improper integral): the "limit agreement" table of E2. */
-export const RIEMANN_INTEGRABLE = ['f1', 'f2', 'f3', 'f3p', 'f4', 'f6', 'f7', 'f8', 'P5'];   // f8: bounded, one discontinuity (at 0)
+export const RIEMANN_INTEGRABLE = ['f1', 'f2', 'f3', 'f3p', 'f4', 'f6', 'f7', 'f8'];   // f8: bounded, one discontinuity (at 0)

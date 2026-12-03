@@ -2,10 +2,6 @@
    shared component (lab panels, essays, evidence labels, charts) lives in
    assets/css/base.css. */
 
-/* E4: the coins slide to their sorted place */
-.coins rect.coin { transition: transform 0.9s ease; }
-@media (prefers-reduced-motion: reduce) { .coins rect.coin { transition: none; } }
-
 /* Nature page: how far an example can be trusted */
 .nat-list { padding-left: 1.1em; }
 .nat-list li { margin: 8px 0; }

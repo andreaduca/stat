@@ -240,14 +240,6 @@ export const Phi = (x) => hybrid(x).value;
 /** Q(x) = 1 − Φ(x) = Φ(−x), the upper tail, computed directly (never as 1 − Φ). */
 export const Q = (x) => hybrid(-x).value;
 
-/** Φ(x) − ½ without cancellation near 0 (positive series; = ½ − Q(x) far out). Used by
- *  the statistical distance 2Φ(μ/2) − 1 for small μ (privacy.js). */
-export function PhiMinusHalf(x) {
-  const a = Math.abs(x);
-  const h = a < 2 ? positiveHalf(a).h : 0.5 - hybrid(-a).value;
-  return x >= 0 ? h : -h;
-}
-
 /**
  * ln Φ(x), defined far beyond the underflow of Φ (Φ(−38.5) ≈ 1.4·10⁻³²⁴ is below the
  * smallest double). Category: special function (log scale).

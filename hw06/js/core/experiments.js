@@ -7,20 +7,18 @@
 
 import { SeededRng } from '../../../assets/js/core/rng.js';
 import { linFit } from '../../../assets/js/core/numeric.js';
-import { median, moments } from '../../../assets/js/core/stats.js';
+import { median } from '../../../assets/js/core/stats.js';
 import { FUNCTIONS, RIEMANN_INTEGRABLE } from './functions.js';
 import { RULES } from './riemann.js';
 import { AnalyticMeasure, RootFindingMeasure, MonteCarloMeasure, GridCountMeasure as GridCountMeasureLocal, lowerSum, layerCakeMidpoint, layerCakeGrid, geometricGrid, layerCakeExact } from './lebesgue.js';
-import { thomaeLeftSum, thomaeMidSum, thomaeUpper, fatCantorUpper, inFatCantor, p4Partials } from './pathological.js';
+import { thomaeLeftSum, thomaeMidSum, thomaeUpper, p4Partials } from './pathological.js';
 import { METHODS, hybrid, viaErfc, naiveLower, kappa, pdf, pdfAccurate } from './normal.js';
-import { simulateP, uniformity } from './inference.js';
-import { buildCDT, sampleEarlyExit, sampleConstantTime } from './cdt.js';
-import { distinguisher as runDistinguisher, sdGaussClosed } from './privacy.js';
-import { plainMC, qmc, ballMC, rareEvent as runRare } from './montecarlo.js';
+import { plainMC, qmc } from './montecarlo.js';
 import REF from '../../data/phi-reference.js';
 
 /** One id per experiment, so each draws an independent stream from the same seed. */
-export const ID = { overview: 1, efficiency: 2, fatCantor: 3, inference: 4, cdt: 5, distinguisher: 6, mc: 7, ball: 8, rare: 9, galton: 10, measureMC: 11 };
+/* ids kept from the longer hw06, so the remaining simulations draw the same values as before */
+export const ID = { overview: 1, efficiency: 2, mc: 7, galton: 10, measureMC: 11 };
 
 /** An independent generator for one experiment: (seed ⊕ id·φ) through the
  *  splitmix32 seeding of SeededRng, so nearby ids give unrelated streams. */
@@ -124,17 +122,6 @@ export function thomae({ Ns, onProgress = () => {} }) {
   });
 }
 
-/** P3 fat Cantor: left-, mid- and random-tag Riemann sums and the upper Darboux sum for each N. */
-export function fatCantor({ Ns, seed, onProgress = () => {} }) {
-  return Ns.map((N, i) => {
-    const rng = stream(seed, ID.fatCantor, i);
-    let l = 0, m = 0, r = 0;
-    for (let j = 0; j < N; j++) { l += inFatCantor(j / N); m += inFatCantor((j + 0.5) / N); r += inFatCantor((j + rng.float()) / N); }
-    onProgress((i + 1) / Ns.length);
-    return { N, left: l / N, mid: m / N, random: r / N, lower: 0, upper: fatCantorUpper(N) };
-  });
-}
-
 /** P4 partial integrals at log-spaced T. */
 export const p4 = ({ Ts }) => p4Partials(Ts);
 
@@ -185,36 +172,6 @@ export function timing({ calls = 100000, reps = 5, onProgress = () => {} }) {
   return out;
 }
 
-/** E12 · R simulated z-tests under H₀ and under H₁ (effect δ): p-value histograms and the χ² uniformity test. */
-export function inference({ R, delta, seed }) {
-  const p0 = simulateP(R, 0, stream(seed, ID.inference, 0)), p1 = simulateP(R, delta, stream(seed, ID.inference, 1));
-  let below = 0;
-  for (const v of p1) if (v < 0.05) below++;
-  return { R, delta, h0: uniformity(p0), h1: uniformity(p1), power: below / R };
-}
-
-/** E13 · n samples from each sampler: histograms, comparison counts by output, their moments. */
-export function cdtSamples({ sigma, T, bits, n, seed }) {
-  const table = buildCDT({ sigma, T, bits });
-  const res = {};
-  for (const [key, sampler, sub] of [['early', sampleEarlyExit, 0], ['constant', sampleConstantTime, 1]]) {
-    const rng = stream(seed, ID.cdt, sub), counts = new Array(table.support.length).fill(0);
-    const comps = new Float64Array(n), byOutput = new Array(table.support.length).fill(0);
-    for (let i = 0; i < n; i++) {
-      const { x, comparisons } = sampler(table, rng);
-      counts[x + T]++; comps[i] = comparisons; byOutput[x + T] = comparisons;
-    }
-    const mom = moments(comps);
-    res[key] = { counts, byOutput, meanComparisons: mom.mean, sdComparisons: Math.sqrt(mom.variance * (n - 1) / n) };
-  }
-  return { sigma, T, bits, n, q: table.q.map(Number), sd: table.sd, zeros: table.zeros, from: table.from, ...res };
-}
-
-/** E14 · the threshold distinguisher at each μ against Δ = 2Φ(μ/2) − 1. */
-export function distinguisher({ mus, n, seed }) {
-  return mus.map((mu, i) => ({ mu, sd: sdGaussClosed(mu), ...runDistinguisher(mu, n, stream(seed, ID.distinguisher, i)) }));
-}
-
 /** E15 · MC, QMC, midpoint and Simpson on one function, error against N (MC with its SE). */
 export function mcCompare({ fid, Ns, seed }) {
   const fn = FUNCTIONS[fid];
@@ -224,12 +181,6 @@ export function mcCompare({ fid, Ns, seed }) {
     return { N, mc: mc.value, mcSE: mc.se, qmc: q.value, mid: mid.value, simpson: simp?.value ?? null, exact: fn.exact };
   });
 }
-
-/** E15 · the d-ball volume for d = 2…10 at fixed N. */
-export const ball = ({ N, seed, ds = [2, 3, 4, 5, 6, 7, 8, 9, 10] }) => ds.map((d) => ballMC(d, N, stream(seed, ID.ball, d)));
-
-/** E15 · Q(5) by plain and importance sampling. */
-export const rare = ({ N, seed }) => runRare(N, stream(seed, ID.rare));
 
 /** The measure providers of E1 by name, with what each needs. */
 export const PROVIDERS = {

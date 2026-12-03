@@ -1,6 +1,7 @@
-/* nature-page.js — where the same three facts show up in physics and biology:
-   averages of many independent estimates are unbiased (P1), their noise falls
-   like 1/√N (P2), and a variance is itself a measurement (P3). Each example
+/* nature-page.js — where the same three facts show up in nature, one example
+   each: averages of many independent estimates are unbiased (P1, the wisdom of
+   crowds), their noise falls like 1/√N (P2, a gas; photon shot noise), and a
+   variance is itself a measurement (P3, Brownian motion). Each example
    has a small picture (exact curves, or a seeded simulation), a label saying
    whether the mathematics is the same [rigorous] or only similar [analogy],
    and its source, to be checked before citing. The photon shot-noise demo is
@@ -12,12 +13,12 @@ import { table } from '../../../assets/js/ui/lab.js';
 import { plot } from '../../../assets/js/ui/plot.js';
 import { nice } from '../../../assets/js/ui/format.js';
 import { show, setValue } from '../../../assets/js/ui/dock.js';
-import { m, M } from '../../../assets/js/ui/math.js';
+import { m } from '../../../assets/js/ui/math.js';
 import { normal } from '../../../assets/js/core/samplers.js';
 import { stream, ID } from '../core/experiments.js';
-import { padlock, exposure, brownian, ionChannels, heavyTail } from '../core/nature.js';
+import { padlock, exposure, brownian } from '../core/nature.js';
 import { readInputs, dock, rejected } from './inputs.js';
-import { SIM, THEORY, MUTED, legend, evidenceHtml, figure, svgButton, sig, densityBars } from './widgets.js';
+import { SIM, THEORY, MUTED, evidenceHtml, figure, sig, densityBars } from './widgets.js';
 import { hw05Shell, STICKY, MEMORY } from './shell.js';
 
 const LEVELS = [1, 3, 10, 30, 100, 300, 1000, 3000];
@@ -63,19 +64,11 @@ function p2(run) {
       { type: 'vline', at: 1e23, color: MUTED, dash: '3 3' },
     ], label: 'relative fluctuation one over the square root of N against the number of molecules',
   });
-  const rhoN = Array.from({ length: 61 }, (_, k) => 10 ** (k / 20));
-  const neural = small({
-    x: { log: true, min: 1, max: 1000, title: 'N (neurons pooled)' }, y: { log: true, min: 1e-3, max: 1, title: 'Var(average)/σ²' },
-    layers: [0, 0.05, 0.2].map((rho, i) => ({ type: 'line', points: rhoN.map((N) => [N, rho + (1 - rho) / N]), color: ['var(--m1)', 'var(--m2)', 'var(--m3)'][i], label: `ρ = ${rho}`, end: `ρ = ${rho}` })),
-    label: 'variance of the average of N correlated signals against N, for three correlations',
-  });
   return el('div', { class: 'card' }, [
     el('h2', { html: 'P2 · Averaging suppresses noise, like 1/√N' }),
     el('p', { html: `The fluctuation of an average of N independent contributions is ${m`\sigma/\sqrt{N}`} relative to ${m`\sigma`} (the ${m`\operatorname{Var}(\bar x) = \sigma^2/n`} of this homework).` }),
     item('Thermodynamics', 'rigorous', `A gas of ${m`N \approx 10^{23}`} molecules has relative pressure and energy fluctuations of order ${m`1/\sqrt{N} \approx 3\cdot 10^{-12}`}. Macroscopic quantities look deterministic because they are averages over enormous N: the law of large numbers at work in physics.`, thermo),
     item('Photon shot noise and vision', 'rigorous', `Photon counts are Poisson: mean N, variance N, so one pixel's signal-to-noise ratio is ${m`\sqrt{N}`}. Rod pathways in the retina pool many photoreceptors and astronomers stack exposures, buying signal-to-noise at a cost in resolution or time. See the demo below.`, null, 'Rieke & Baylor, <em>Single-photon detection by rod cells of the retina</em>, Rev. Mod. Phys. 1998.'),
-    item('Gene-expression noise', 'rigorous model', `A protein present in N copies per cell fluctuates with relative noise ${m`\sim 1/\sqrt{N}`}: low-copy proteins are noisy, and cells pay to make critical ones abundant.`, null, 'Elowitz et al., <em>Stochastic gene expression in a single cell</em>, Science 2002.'),
-    item('Neural populations, and the limit of averaging', 'rigorous', `Pooling N neurons reduces the variance like 1/N only if their noise is independent. With a common correlation ${m`\rho`}, ${m`\operatorname{Var}(\text{average}) = \sigma^2\left(\rho + \frac{1-\rho}{N}\right)`} levels off at ${m`\rho\sigma^2`}: the equicorrelated formula of HW4, and the biological twin of its "monoculture" point.`, neural, 'Zohary, Shadlen & Newsome, Nature 1994.'),
   ]);
 }
 
@@ -148,9 +141,8 @@ function p1(run) {
   return el('div', { class: 'card' }, [
     el('h2', { text: 'P1 · Unbiased estimates, pooled, hit the truth' }),
     el('p', { html: `The average of many independent, unbiased estimates converges to the truth: the averages ${m`\overline{\bar x}`} and ${m`\overline{s^2}`} of this homework.` }),
-    item('Wisdom of crowds', 'rigorous if the errors are independent and unbiased', `Galton's ox-weighing contest (1907): individual guesses were far off, the crowd's central estimate was close to the true weight. Left: a simulated illustration, not Galton's data — 800 guesses with SD ${sd} around 100, averaging ${sig(mean, 4)}. Right: crowds fail when the errors are correlated (herding): the error stops shrinking, the same caveat as the neurons above.`, crowd, 'Galton, <em>Vox populi</em>, Nature 1907 (check which statistic, median or mean, and the exact numbers).'),
+    item('Wisdom of crowds', 'rigorous if the errors are independent and unbiased', `Galton's ox-weighing contest (1907): individual guesses were far off, the crowd's central estimate was close to the true weight. Left: a simulated illustration, not Galton's data — 800 guesses with SD ${sd} around 100, averaging ${sig(mean, 4)}. Below: crowds fail when the errors are correlated (herding): the error stops shrinking.`, crowd, 'Galton, <em>Vox populi</em>, Nature 1907 (check which statistic, median or mean, and the exact numbers).'),
     el('div', { class: 'cols' }, [figure(herd), el('p', { class: 'small', html: `${evidenceHtml('T')} Error of the average of N guesses with common correlation ${m`\rho`}: ${m`\sigma\sqrt{\rho + (1-\rho)/N}`}. Independent (${m`\rho = 0`}): ${m`\sigma/\sqrt{N}`}, as for the hackers. Herding (${m`\rho = 0.1`}): it levels off at ${m`\sigma\sqrt{\rho} \approx ${sig(sd * Math.sqrt(0.1), 2)}`}, however large the crowd.` })]),
-    item('Collective sensing in animal groups', 'analogy, partly rigorous', 'Fish schools track light gradients that single fish cannot detect, by aggregating noisy individual cues.', null, 'Berdahl et al., Science 2013.'),
   ]);
 }
 
@@ -163,28 +155,10 @@ function p3(run) {
     layers: [{ type: 'line', points: [[0, 0], [200, 2 * b.D * 200]], color: THEORY, label: '2Dt' }, { type: 'points', points: b.points.filter((_, i) => i % 4 === 0), color: SIM, r: 2.4, label: '400 walkers' }],
     label: 'sample variance of 400 diffusing particles against time, with the line two D t',
   });
-  const ic = ionChannels(stream(run.seed, ID.shot, 13));
-  const Imax = ic.N * ic.i;
-  const parab = small({
-    x: { min: 0, max: Imax, title: 'mean current I (pA)' }, y: { min: 0, title: 'variance σ² (pA²)' },
-    layers: [{ type: 'line', points: Array.from({ length: 101 }, (_, k) => { const I = (Imax * k) / 100; return [I, ic.i * I - (I * I) / ic.N]; }), color: THEORY, label: 'σ² = iI − I²/N' },
-      { type: 'points', points: ic.points, color: SIM, r: 3.5, label: 'measured' }],
-    label: 'variance of the ion current against its mean: a parabola whose shape gives the single-channel current and the number of channels',
-  });
-  const h = heavyTail(stream(run.seed, ID.shot, 17));
-  const heavy = small({
-    x: { log: true, min: 10, max: 1e5, title: 'k (values so far)' }, y: { log: true, title: 'running s²' },
-    layers: [{ type: 'line', points: h.points.map((p) => [p[0], p[1]]), color: 'var(--m2)', label: `Pareto α = ${h.alpha}`, end: `Pareto ${h.alpha}` },
-      { type: 'line', points: h.points.map((p) => [p[0], p[2]]), color: 'var(--m1)', label: 'Exp(1)', end: 'Exp(1)' }],
-    label: 'running sample variance of a heavy-tailed stream and of an exponential stream',
-  });
   return el('div', { class: 'card' }, [
     el('h2', { text: 'P3 · A variance is itself a measurement' }),
-    el('p', { html: `Second moments carry information first moments cannot: a sample variance can measure a hidden quantity — and it is only as reliable as the tails allow (${m`\operatorname{Var}(s^2)`} involves ${m`\mu_4`}).` }),
+    el('p', { html: 'Second moments carry information first moments cannot: a sample variance can measure a hidden quantity.' }),
     item('Brownian motion and Avogadro\'s number', 'rigorous', `A diffusing particle's mean squared displacement grows like ${m`\langle x^2\rangle = 2Dt`}, so a sample variance of displacements estimates the diffusion constant D. Here 400 simulated walkers with D = ${b.D}: the slope gives ${m`\hat D = ${sig(b.Dhat, 3)}`}. Perrin used such measurements to estimate Avogadro's number.`, msd, 'Einstein 1905; Perrin, <em>Les Atomes</em>, 1913.'),
-    item('Ion channels: hidden numbers from mean and variance', 'rigorous', `A membrane with N channels, each passing current i with open probability p: mean ${m`I = Nip`}, variance ${m`\sigma^2 = iI - I^2/N`}. Measuring the variance–mean relation reveals i and N, which cannot be seen directly. Simulated with N = ${ic.N}, i = ${ic.i} pA: the fit of ${m`\sigma^2/I = i - I/N`} recovers ${m`\hat i = ${sig(ic.iHat, 3)}`} pA and ${m`\hat N = ${nice(Math.round(ic.Nhat))}`} — inference from first and second moments.`, parab, 'Sigworth, <em>The variance of sodium current fluctuations at the node of Ranvier</em>, J. Physiol. 1980.'),
-    item('Heavy tails: when the sample variance misbehaves', 'rigorous', `Earthquake energies, city sizes and price changes have tails so heavy that ${m`\mu_4`}, and sometimes even ${m`\sigma^2`}, is infinite. Then ${m`s^2`} never settles: each rare huge value resets it. Simulated: a Pareto stream with α = ${h.alpha} (infinite variance) against Exp(1), whose ${m`s^2`} settles on 1.`, heavy, 'Mandelbrot, <em>The variation of certain speculative prices</em>, J. Business 1963.'),
-    el('p', { class: 'small muted', html: `Also in the notes: the ecological portfolio effect — many partly independent salmon populations make the total catch far steadier than any one (Schindler et al., Nature 2010) ${tag('rigorous model')}.` }),
   ]);
 }
 
@@ -205,11 +179,11 @@ startPage({
         el('ol', {}, [
           el('li', { html: '<strong>P1</strong>: averages of many independent, unbiased estimates are unbiased: they hit the truth.' }),
           el('li', { html: '<strong>P2</strong>: the fluctuations of an average shrink like 1/√N.' }),
-          el('li', { html: '<strong>P3</strong>: a variance is itself an observable, and how reliable it is depends on the tails.' }),
+          el('li', { html: '<strong>P3</strong>: a variance is itself an observable.' }),
         ]),
         el('p', { class: 'small muted', html: `Each example is labelled ${tag('rigorous')} when the same mathematics governs the phenomenon, ${tag('analogy')} when it only resembles it. Every source is marked ${evidenceHtml('S')}: to be checked before citing. The pictures are exact curves or seeded simulations, not data.` }),
       ]),
-      p2(run), shotNoise(run, level), p1(run), p3(run),
+      p1(run), p2(run), shotNoise(run, level), p3(run),
     ];
   },
 });

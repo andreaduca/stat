@@ -7,9 +7,8 @@
 import * as X from '../core/experiments.js';
 
 const KINDS = {
-  e1: X.e1, agreement: X.agreement, convergence: X.convergence, efficiency: X.efficiency, thomae: X.thomae, fatCantor: X.fatCantor, p4: X.p4,
-  accuracy: X.accuracy, timing: X.timing, inference: X.inference, cdtSamples: X.cdtSamples,
-  distinguisher: X.distinguisher, mcCompare: X.mcCompare, ball: X.ball, rare: X.rare,
+  e1: X.e1, agreement: X.agreement, convergence: X.convergence, efficiency: X.efficiency, thomae: X.thomae, p4: X.p4,
+  accuracy: X.accuracy, timing: X.timing, mcCompare: X.mcCompare,
 };
 
 /* every typed array in the result, so they are handed over rather than copied */

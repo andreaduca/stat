@@ -6,7 +6,7 @@
 
 import { el, field } from '../../../assets/js/ui/dom.js';
 import { startPage } from '../../../assets/js/ui/page.js';
-import { labPanel, section, table } from '../../../assets/js/ui/lab.js';
+import { labPanel, table } from '../../../assets/js/ui/lab.js';
 import { plot } from '../../../assets/js/ui/plot.js';
 import { m, M } from '../../../assets/js/ui/math.js';
 import { show, onCommit, numberOr } from '../../../assets/js/ui/dock.js';

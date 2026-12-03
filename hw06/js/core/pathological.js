@@ -1,7 +1,7 @@
 /* pathological.js — the functions where Riemann and Lebesgue part ways (note 02):
    P1 Dirichlet, with symbolic tags because floating point has no irrationals;
-   P2 Thomae, in exact integer arithmetic; P3 the indicator of a fat Cantor set;
-   P4 sin x/x on [0, ∞), improper Riemann but not Lebesgue; P5 the Cantor function.
+   P2 Thomae, in exact integer arithmetic; P3 the indicator of a fat Cantor set (used by the
+   Monte Carlo page); P4 sin x/x on [0, ∞), improper Riemann but not Lebesgue.
    Pure, no DOM. [[Riemann integral]] Thms 4–5; [[Lebesgue measure and null sets]];
    [[Riemann vs Lebesgue integrability]]. */
 
@@ -152,27 +152,6 @@ export function fatCantorCellMeets(l, r, depth = 30) {
   return true;
 }
 
-/** Upper Darboux sum of 1_S on N cells: the fraction of cells that meet S. Lower sums are 0. */
-export function fatCantorUpper(N) {
-  let k = 0;
-  for (let i = 0; i < N; i++) if (fatCantorCellMeets(i / N, (i + 1) / N)) k++;
-  return k / N;
-}
-
-/** The pieces left after each of the first `steps` steps, for the construction picture. */
-export function fatCantorSteps(steps = 6) {
-  const out = [[[0, 1]]];
-  for (let n = 1; n <= steps; n++) {
-    const next = [];
-    for (const [lo, hi] of out[n - 1]) {
-      const mid = (lo + hi) / 2, half = 4 ** -n / 2;
-      next.push([lo, mid - half], [mid + half, hi]);
-    }
-    out.push(next);
-  }
-  return out;
-}
-
 /* ================= P4 · sin x / x on [0, ∞) ================= */
 
 const sinc = (x) => (x === 0 ? 1 : Math.sin(x) / x);
@@ -206,41 +185,4 @@ export function p4Partials(Ts) {
     out.push([T, I + part, A + Math.abs(part)]);
   }
   return out;
-}
-
-/* ================= P5 · the Cantor function (devil's staircase) ================= */
-
-/**
- * C(x) from the base-3 digits of x: digits 0/2 become binary digits 0/1, and the
- * first digit 1 ends the expansion with a binary 1.
- * Category: pathological function. Continuous, increasing, C(0) = 0, C(1) = 1, yet
- * C′ = 0 almost everywhere (constant on every removed middle third): the fundamental
- * theorem of calculus fails for it. ∫₀¹ C = ½ by the symmetry C(1 − x) = 1 − C(x).
- */
-export function cantorFunction(x) {
-  if (x <= 0) return 0;
-  if (x >= 1) return 1;
-  let y = 0, w = 0.5;
-  for (let k = 0; k < 60; k++) {
-    x *= 3;
-    const d = Math.floor(x);
-    x -= d;
-    if (d === 1) return y + w;
-    if (d === 2) y += w;
-    w /= 2;
-  }
-  return y;
-}
-
-/** sup{x : C(x) ≤ t}: binary digits of t become ternary digits 0/2. So λ{C > t} = 1 − this. */
-export function cantorInverse(t) {
-  if (t <= 0) return 0;
-  if (t >= 1) return 1;
-  let x = 0, w = 2 / 3;
-  for (let k = 0; k < 60 && t > 0; k++) {
-    t *= 2;
-    if (t >= 1) { x += w; t -= 1; }
-    w /= 3;
-  }
-  return x;
 }

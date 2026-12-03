@@ -136,48 +136,6 @@ export class Binomial extends Distribution {
   sample(rng) { let k = 0; for (let i = 0; i < this.N; i++) if (rng.float() < this.p) k++; return k; }
 }
 
-/**
- * Novices and experts: each hacker belongs to one group for ALL their scores.
- * Category: exact formulas ([[Law of total variance]]) + sampler (pick the group, then score).
- * With prob. π a novice (10·Beta(2,5)), else an expert (10·Beta(5,2)):
- *   within  = E[v(G)]                      = πσ_N² + (1−π)σ_E²
- *   between = Var(m(G))                    = π(1−π)(μ_E − μ_N)²
- *   total   = within + between             (the variance of one random score)
- * and for one hacker's n scores (Corollary):
- *   Var(x̄ⱼ) = between + within/n,  E[sⱼ²] = within.
- * So the average sample variance estimates only the WITHIN part (note 03 §4).
- */
-export class Mixture extends Distribution {
-  constructor(pi = 0.7, novice = new ScaledBeta(10, 2, 5), expert = new ScaledBeta(10, 5, 2)) {
-    super();
-    this.pi = pi;
-    this.components = [novice, expert];
-    this.weights = [pi, 1 - pi];
-    this.within = pi * novice.variance + (1 - pi) * expert.variance;
-    this.between = pi * (1 - pi) * (expert.mean - novice.mean) ** 2;
-    this.mean = pi * novice.mean + (1 - pi) * expert.mean;
-    this.variance = this.within + this.between;
-    // shape of one random score, from the mixed raw moments
-    const r = [1, 2, 3, 4].map((k) => pi * novice.raw(k) + (1 - pi) * expert.raw(k));
-    const m = r[0];
-    const c3 = r[2] - 3 * m * r[1] + 2 * m ** 3;
-    const c4 = r[3] - 4 * m * r[2] + 6 * m * m * r[1] - 3 * m ** 4;
-    this.skewness = c3 / this.variance ** 1.5;
-    this.exKurtosis = c4 / this.variance ** 2 - 3;
-    this.support = [0, Math.max(novice.support[1], expert.support[1])];
-  }
-  label() { return `mixture: ${Math.round(this.pi * 100)} % novices, ${Math.round((1 - this.pi) * 100)} % experts`; }
-  /** Var(x̄ⱼ) for a hacker observed on n systems: between + within/n. */
-  varOfMeans(n) { return this.between + this.within / n; }
-  density(x) { return this.weights.reduce((s, w, i) => s + w * this.components[i].density(x), 0); }
-  cdf(x) { return this.weights.reduce((s, w, i) => s + w * this.components[i].cdf(x), 0); }
-  sf(x) { return this.weights.reduce((s, w, i) => s + w * this.components[i].sf(x), 0); }
-  /** Which group a hacker is in: 0 novice, 1 expert. */
-  pickGroup(rng) { return rng.float() < this.pi ? 0 : 1; }
-  /** One score from a random group (an i.i.d. draw from the mixture, NOT one hacker's stream). */
-  sample(rng) { return this.components[this.pickGroup(rng)].sample(rng); }
-}
-
 /* ---------- named distributions used by the pages ---------- */
 
 export const SCORE_DEFAULTS = { dist: 'beta25', p: 0.3, a: 2, b: 5 };
@@ -204,11 +162,10 @@ export function ex2Dist(id, score = {}) {
 
 /** Any distribution of the pages from a plain, serialisable spec (what the
  *  worker receives and the cache keys on): {id, p, a, b, pi}.
- *  ids: normal, exp, unif01 (Ex. 2); beta25, unif, binom, beta (scores); mixture. */
+ *  ids: normal, exp, unif01 (Ex. 2); beta25, unif, binom, beta (scores). */
 export function makeDist(spec) {
   switch (spec.id) {
     case 'normal': case 'exp': case 'unif01': return ex2Dist(spec.id);
-    case 'mixture': return new Mixture(spec.pi ?? 0.7);
     default: return scoreDist({ dist: spec.id, p: spec.p, a: spec.a, b: spec.b });
   }
 }

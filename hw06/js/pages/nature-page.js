@@ -61,9 +61,6 @@ function integrationExamples() {
       item('historical', 'Archimedes and exhaustion', 'The area of a parabolic segment, filled with triangles whose total converges (3rd c. BC): the ancestor of Riemann’s idea, simple pieces of the domain.', 'Quadrature of the Parabola'),
       item('rigorous', 'Cavalieri’s principle (1635)', 'Two solids whose slices at every height have equal area have equal volume. Slicing by height is the layer cake; its modern form is Fubini–Tonelli.', 'Cavalieri, Geometria indivisibilibus'),
       item('rigorous', 'Lakes and mountains', `Limnologists get a lake’s volume from the areas of its depth contours, ${m`V = \int A(z)\,dz`}; geographers draw the hypsometric curve, the area of land above each height. Both are ${m`\int \lambda\{f > t\}\,dt`}, the Lebesgue integral, used before Lebesgue (demo below).`, 'Wetzel, Limnology; geomorphology textbooks on hypsometry'),
-      item('historical', 'Riemann 1854, Lebesgue 1902', 'Riemann’s integral appears in his habilitation on trigonometric series; Lebesgue’s thesis “Intégrale, longueur, aire” was driven by limits of functions that Riemann could not integrate, which Fourier series kept producing.', 'Riemann 1854; Lebesgue 1902'),
-      item('analogy', 'Measure zero and measurement', 'No experiment can tell a rational from an irrational value: physical laws are stated up to sets of measure zero, as in the spaces L² of quantum mechanics. The Dirichlet function is invisible to nature, as it is to floating point (Pathological page).', null),
-      item('rigorous', 'Errors on telephone lines', 'Berger and Mandelbrot (1963) modelled the clustering of transmission errors with a Cantor-like process: bursts within bursts, no characteristic scale.', 'IBM J. Res. Dev. 7 (1963)'),
     ]),
     el('p', { class: 'small muted', html: `${tag('rigorous')} the same mathematics governs it · ${tag('historical')} where the idea came from · ${tag('analogy')} a resemblance, not an identity.` }),
   ]);
@@ -76,9 +73,6 @@ function normalExamples() {
       item('historical', 'De Moivre (1733)', 'The normal curve first appears as an approximation of binomial probabilities for many coin tosses (Galton board below).', 'de Moivre, The Doctrine of Chances, 2nd ed. 1738'),
       item('historical', 'Gauss and the asteroid Ceres (1809)', 'The normal law of errors, derived while fitting astronomical observations; Laplace tied it to the central limit theorem. “Error function” comes from this theory of errors.', 'Gauss, Theoria motus 1809'),
       item('rigorous', 'Heat and the age of the Earth', `A half-space whose surface is suddenly held at a fixed temperature has the profile ${m`T(x, t) = T_s + (T_0 - T_s)\operatorname{erf}\big(x/(2\sqrt{\kappa t})\big)`}. Kelvin (1862) fitted it to the geothermal gradient and got an Earth 20–400 million years old: the mathematics right, the model wrong (no radioactivity, no convection; Perry 1895).`, 'Kelvin 1862; Perry 1895'),
-      item('rigorous', 'Diffusion into silicon', 'The same erfc profile describes dye spreading in water, a drug entering tissue, and dopant atoms diffused into silicon in chip manufacturing; diffusion lengths grow like √t.', 'Sze, Semiconductor Devices'),
-      item('rigorous', '5σ and genome-wide significance', `The Higgs boson (2012) was announced at 5σ, a one-sided ${m`p \approx 2.87 \cdot 10^{-7}`}; genome-wide studies use ${m`p < 5 \cdot 10^{-8}`}, a Bonferroni correction for about a million tests. Both are far-tail values of ${m`\Phi`} (Normal CDF and Inference pages).`, 'ATLAS and CMS 2012; GWAS conventions'),
-      item('historical', 'Impossibility as discovery', 'Liouville’s work on integration in finite terms (1830s) belongs with Abel–Ruffini and Galois: proving that something cannot be done by understanding its structure (Liouville page).', 'Liouville 1835'),
     ]),
   ]);
 }
@@ -192,7 +186,7 @@ startPage({
         question: 'Where do the layer cake and the bell curve appear outside mathematics, and how far can each example be trusted?',
         findings: [
           '<strong>Lebesgue before Lebesgue</strong>: a lake’s volume from its depth contours, and the hypsometric curve of a landscape, are exactly ∫ λ{f > t} dt. The demo measures one lake both ways and gets the same water.',
-          '<strong>The bell everywhere</strong>: from de Moivre’s coin tosses and Gauss’s astronomy to heat in the Earth, dopants in silicon and the 5σ of the Higgs boson. The Galton board shows why: many small independent pushes add up to a normal.',
+          '<strong>The bell everywhere</strong>: from de Moivre’s coin tosses and Gauss’s astronomy to the heat in the Earth. The Galton board shows why: many small independent pushes add up to a normal.',
           '<strong>Labelled honestly</strong>: each example is marked rigorous (same mathematics), historical or analogy, and every source is still to be checked.',
         ],
         sections: [['integration', 'Cutting the domain, cutting the range'], ['lake', 'A lake measured two ways'], ['normal', 'The bell curve and its integral'], ['galton', 'The Galton board']],
