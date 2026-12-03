@@ -1,11 +1,9 @@
-/* essay-figures.js — the three figures of the essay, drawn from the same code as the pages (default seed
-   20261201): the runs of E1, the spread of a mean in E4 (exact curves), and three priors after 20 and after
-   2 000 trials (E6). Each fills the <div data-fig="…"> that holds it. */
+/* essay-figures.js — the two figures of the essay, drawn from the same code as the pages (default seed
+   20261201): the runs of E1, and three priors after 20 and after 2 000 trials (E6). Each fills the
+   <div data-fig="…"> that holds it. */
 
 import { el } from '../../../assets/js/ui/dom.js';
 import { plot } from '../../../assets/js/ui/plot.js';
-import { logGrid } from '../core/convergence.js';
-import { ar1VarMean } from '../core/rootn.js';
 import { posteriorCurve } from '../core/bayes.js';
 import { pathStudy, updatingStream } from '../core/experiments.js';
 import { legend, curve, MUTED } from './widgets.js';
@@ -26,19 +24,6 @@ function runs() {
   ]);
 }
 
-function spread() {
-  const grid = logGrid(1000, 50, 10);
-  return el('div', {}, [
-    plot({ x: { min: 10, max: 1000, log: true, title: 'n' }, y: { min: 0.01, max: 3, log: true, title: 'spread of the mean' }, width: 560, height: 230,
-      layers: [
-        { type: 'line', points: grid.map((n) => [n, 1 / Math.sqrt(n)]), color: A, label: 'independent' },
-        { type: 'line', points: grid.map((n) => [n, Math.sqrt(ar1VarMean(n, 0.9))]), color: B, label: 'correlation 0.9' },
-        { type: 'line', points: [[10, 1], [1000, 1]], color: C, label: 'Cauchy' },
-      ], label: 'the spread of a mean against n: independent, correlated, Cauchy' }),
-    legend([['line', A, 'independent, 1/√n'], ['line', B, 'correlation 0.9 with the previous value'], ['line', C, 'Cauchy (half the interquartile range)']]),
-  ]);
-}
-
 function priors() {
   const data = updatingStream({ seed: SEED }), k = (n) => data.subarray(0, n).reduce((s, x) => s + x, 0);
   const PR = [[1, 1, A, 'uniform Beta(1, 1)'], [2, 18, B, 'informative Beta(2, 18)'], [10, 90, C, 'strong Beta(10, 90)']];
@@ -50,5 +35,5 @@ function priors() {
   ]);
 }
 
-const FIGS = { runs, spread, priors };
+const FIGS = { runs, priors };
 for (const node of document.querySelectorAll('[data-fig]')) node.replaceChildren(FIGS[node.dataset.fig]());

@@ -7,8 +7,7 @@
 import * as X from '../core/experiments.js';
 
 const KINDS = {
-  pathStudy: X.pathStudy, deviationStudy: X.deviationStudy, momentStudy: X.momentStudy, cltStudy: X.cltStudy,
-  spreadStudy: X.spreadStudy, cauchyTail: X.cauchyTail,
+  pathStudy: X.pathStudy, cltStudy: X.cltStudy, spreadStudy: X.spreadStudy,
 };
 
 /* every typed array in the result, so they are handed over rather than copied */

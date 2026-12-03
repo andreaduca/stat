@@ -10,7 +10,7 @@
 <body>
 <!-- Written from the author's notes (Obsidian vault, Courses/Statistics/HW8-vault: HW8/00–04 and the concept notes)
      and from the measured results of these pages, at the author's request. Simulated numbers come from the default
-     seed 20261201 and were checked on 1 Dec 2026 (docs/plans/hw08.md). Rerun and update them if the code changes. -->
+     seed 20261201 and were checked on 3 Dec 2026 (docs/plans/hw08.md). Rerun and update them if the code changes. -->
 <main class="wrap">
 <article class="essay">
 
@@ -20,13 +20,11 @@
   <section class="card abstract" aria-label="abstract">
     <h2>Abstract</h2>
     <p>A random quantity can approach a limit in four senses: along each run, at each single time, in average squared
-      error, or only in the shape of its histogram. The law of large numbers comes in a weak and a strong form that
-      differ by which sense they prove; the central limit theorem holds only in the last. The same √n runs through
-      all of them, because variances of uncorrelated errors add. The second half of the essay reads the data the
-      other way round: Bayes' theorem turns a prior belief and a likelihood into a posterior, one piece of data at a
-      time. The two halves meet there. The posterior concentrates on the truth because the observed rate converges
-      almost surely, and it narrows like 1/√n. What can go wrong is also shared: a small sample, a dependence nobody
-      modelled, an alternative nobody wrote down.</p>
+      error, or only in the shape of its histogram. The weak and the strong law of large numbers differ by which sense
+      they prove; the central limit theorem holds only in the last. The √n that runs through all of them comes from
+      one fact: variances of uncorrelated errors add. The second half reads the data the other way round: Bayes'
+      theorem turns a prior and a likelihood into a posterior. The two halves meet there, because the posterior
+      concentrates on the truth almost surely, at the rate 1/√n.</p>
   </section>
 
   <p class="evidence-key small">Each claim is labelled with its evidence:
@@ -35,209 +33,117 @@
     <span class="evidence record">source</span> a published result (looked up on 1 Dec 2026) ·
     <span class="evidence opinion">opinion</span> the author's view.</p>
 
-  <h2 id="modes">1 · Four ways a sequence can converge</h2>
-  <p>Toss a coin forever and follow the share of heads. “It converges to one half” can mean four different things.
-    <strong>Almost surely</strong>: my own run settles, its whole future included,
-    <span class="m">P(\bar X_n \to \tfrac{1}{2}) = 1</span>. <strong>In probability</strong>: at each large time a big
-    error is unlikely, <span class="m">P(|\bar X_n - \tfrac{1}{2}| &gt; \varepsilon) \to 0</span>. <strong>In mean
-    square</strong> (L²): the average squared error vanishes. <strong>In distribution</strong>: the histogram
-    approaches a limit, and nothing is said about which run produced which value. Almost surely and L² each imply in
-    probability, which implies in distribution; no other implication holds in general
-    <span class="evidence theorem">theorem</span>, and for each missing one there is a sequence that shows it
-    (<a href="convergence.html">convergence</a>).</p>
-  <p>The sharpest of these contrasts needs no formula to see. At time n each run shows a 1 with probability 1/n,
-    independently. The probability goes to 0, and so does the average squared value, 1/n: the sequence converges to 0
-    in probability and in L². Yet the sum of the probabilities, 1 + 1/2 + 1/3 + …, is infinite, so by the second
-    Borel–Cantelli lemma almost every run shows a 1 again and again, forever. With 1/n² instead the sum is
-    π²/6 = 1.645 and almost every run stops <span class="evidence theorem">theorem</span>. In thirty simulated runs
-    up to n = 100 000, 29 of 30 showed at least one more 1 after n = 1 000 in the first case and none in the second
-    <span class="evidence measurement">measured</span>. The two modes answer two questions, “is an excursion likely
-    <em>now</em>?” and “will there be another?”, and the sum of the probabilities is what separates them.</p>
+  <h2 id="modes">1 · Four ways to converge, and who uses which</h2>
+  <p>Toss a coin forever and follow the share of heads. “It converges to one half” can mean four things.
+    <strong>Almost surely</strong>: my own run settles, its whole future included. <strong>In probability</strong>: at each
+    large time, a big error is unlikely. <strong>In mean square</strong> (L²): the average squared error vanishes. <strong>In
+    distribution</strong>: only the histogram approaches a limit. Almost surely and L² each imply in probability, which
+    implies in distribution; no other implication holds in general <span class="evidence theorem">theorem</span>
+    (<a href="convergence.html">convergence</a>, with a counterexample for each missing arrow).</p>
+  <p>The difference between the first two is visible. Let each run show a 1 at time n with probability 1/n,
+    independently. The probability goes to 0, so the sequence converges to 0 in probability. But
+    1 + 1/2 + 1/3 + … is infinite, and by the Borel–Cantelli lemma almost every run shows a 1 again and again, forever;
+    with 1/n² the sum is finite and almost every run stops <span class="evidence theorem">theorem</span>. Of thirty
+    simulated runs up to n = 100 000, 29 showed another 1 after n = 1 000 in the first case and none in the second
+    <span class="evidence measurement">measured</span>.</p>
   <figure class="fig">
     <div data-fig="runs"></div>
     <figcaption>Thirty independent runs, a dot for each 1, seed 20261201. Left: probability 1/n, ones forever. Right:
       probability 1/n², ones that stop.</figcaption>
   </figure>
-  <p>Other separations are as simple. <span class="m">X_n = n\,\mathbf{1}\{U &lt; 1/n\}</span> is eventually 0 on every
-    run while its mean stays 1: almost surely without L². And <span class="m">X_n = -X</span> with
-    <span class="m">X</span> standard normal has the same histogram for every n and never approaches
-    <span class="m">X</span>: in distribution without in probability <span class="evidence theorem">theorem</span>.</p>
+  <p>The same test separates the two laws of large numbers. The weak law bounds the chance of an error at time n by
+    <span class="m">\sigma^2/(n\varepsilon^2)</span> (Chebyshev, through L²): it goes to 0, so the mean converges in
+    probability, but the bounds cannot be added up. With a finite fourth moment the bound becomes of order
+    <span class="m">1/n^2</span>, which can, and the strong law follows: the run itself settles
+    <span class="evidence theorem">theorem</span>. The central limit theorem says that the magnified error
+    <span class="m">\sqrt n\,(\bar X_n - \mu)/\sigma</span> has a nearly normal histogram, and only that: one run of it never
+    settles, because the gap between time n and time 2n keeps a variance of <span class="m">2 - \sqrt 2</span> for every n
+    <span class="evidence theorem">theorem</span>. Statistics combines them: an interval
+    <span class="m">\hat p \pm 1.96\sqrt{\hat p(1 - \hat p)/n}</span> takes its shape from the CLT (in distribution) and its
+    scale from the law of large numbers (in probability), joined by Slutsky's theorem.</p>
 
-  <h2 id="limits">2 · Which theorem uses which mode, and why</h2>
-  <p>The weak law of large numbers says <span class="m">\bar X_n \to \mu</span> in probability. Its short proof goes
-    through L²: the mean squared error is <span class="m">\sigma^2/n</span>, and Chebyshev's inequality turns it into
-    <span class="m">P(|\bar X_n - \mu| &gt; \varepsilon) \le \sigma^2/(n \varepsilon^2)</span>. The strong law says the
-    same limit almost surely. If the fourth moment is finite, the same inequality with the fourth power gives a bound
-    of order <span class="m">1/n^2</span>; those bounds can be added up, the first Borel–Cantelli lemma applies, and
-    the run itself settles <span class="evidence theorem">theorem</span>. In fair bits with a tolerance of 0.05,
-    Chebyshev's bounds added from n = 400 have reached 783 by n = 10⁶ and gain 230 with every factor 10; the fourth-moment
-    bounds stop at 75 <span class="evidence measurement">measured</span>. The bounds used in the proof are summable
-    or not, and that is the difference between “unlikely at each time” and “settles on this run”. The general strong
-    law (Kolmogorov) needs only a finite mean, with no fourth moment; it is quoted here, not proved.</p>
-  <p>How much harder is the future than the present? For the share of heads, at n = 100 the chance of being more than
-    0.05 away from one half <em>now</em> is 0.27; the chance of being so now or at any later time up to n = 20 000 is
-    about 0.60, and 0.04 against 0.09 at n = 400 <span class="evidence measurement">measured</span>. Both go to 0.</p>
-  <p>The central limit theorem says that the magnified error
-    <span class="m">Z_n = \sqrt n\,(\bar X_n - \mu)/\sigma</span> approaches a normal law, and it is in distribution
-    <em>only</em>. No run of <span class="m">Z_n</span> settles, and one need not appeal to deep theorems to see it:
-    <span class="m">Z_{2n}</span> is <span class="m">(Z_n + Z'_n)/\sqrt 2</span>, where <span class="m">Z'_n</span> is the
-    magnified error of the second half, independent of the first, so the variance of
-    <span class="m">Z_{2n} - Z_n</span> is <span class="m">2 - \sqrt 2 = 0.586</span> for every n
-    <span class="evidence theorem">theorem</span> (measured 0.598, 0.590 and 0.593 at n = 10, 100 and 1 000). A limit
-    would force that gap to vanish. “Approximately normal” is a promise about samples in general, never about where
-    one sample is going.</p>
-  <p>The other results of statistics combine the two. An interval
-    <span class="m">\hat p \pm 1.96\sqrt{\hat p(1 - \hat p)/n}</span> needs the CLT for the shape (in distribution) and
-    the law of large numbers for the plugged-in variance (in probability); Slutsky's theorem (a textbook result, quoted) lets one use both at once, and the delta method carries the result to any
-    smooth function of the estimate. Consistency is a law of large numbers, Glivenko–Cantelli is an almost sure
-    statement about the whole empirical distribution <span class="evidence record">source</span>, and Bernstein–von
-    Mises is the CLT inside Bayesian inference. And asymptotic is not immediate: at n = 20 and p = 0.05 that “95 %”
-    interval covers 63.9 % of the time, exactly (<a href="limits.html">LLN and CLT</a>).</p>
+  <h2 id="root-n">2 · The √n: Pythagoras for random errors</h2>
+  <p>Expand the variance of a sum: the cross terms are covariances, and when they vanish the variances add,
+    <span class="m">\operatorname{Var}(S_n) = n\sigma^2</span>. Standard deviations do not add: the sum has size
+    <span class="m">\sigma\sqrt n</span> and the mean an error of <span class="m">\sigma/\sqrt n</span>. It is Pythagoras:
+    centred errors behave like vectors, uncorrelated ones are perpendicular, and a hundred errors of size 1 make a
+    typical 10, not 100 <span class="evidence theorem">theorem</span> (<a href="root-n.html">why √n</a>). Only dividing by
+    <span class="m">\sqrt n</span> keeps the sum on a fixed scale, which is why the CLT is written with it.</p>
+  <p>Independence plays two roles. For the <em>size</em> of the error, uncorrelated is enough. For its <em>shape</em>, the
+    normal curve behind every “± 1.96”, one needs independence or something close to it. When the cross terms survive
+    they cost: with a correlation of 0.9 between neighbours, 1 000 readings are worth about 53 independent ones, and an
+    error bar that assumes independence is four times too small <span class="evidence theorem">theorem</span>. Without
+    a variance, the law fails: the mean of Cauchy values is no better than a single one. Where √n holds it is the price
+    list of inference: half the error costs four times the data, in an interval, a test or a posterior.</p>
 
-  <h2 id="root-n">3 · The √n: Pythagoras for random errors</h2>
-  <p>The √n of all these results has one source. Expand the variance of a sum: the cross terms are covariances, and if
-    they vanish the variances add, <span class="m">\operatorname{Var}(S_n) = n\sigma^2</span>. Standard deviations do
-    not add: the size of the sum is <span class="m">\sigma\sqrt n</span> and the size of the mean's error is
-    <span class="m">\sigma/\sqrt n</span>. This is Pythagoras: centred random variables are vectors, the standard
-    deviation is their length, the correlation the cosine of the angle, and uncorrelated errors are perpendicular
-    <span class="evidence theorem">theorem</span>. A hundred errors of size 1 add up to a typical 10, not 100. Only the
-    exponent one half keeps <span class="m">S_n/n^\alpha</span> on a fixed scale, which is why the CLT is written with
-    <span class="m">\sqrt n</span>.</p>
-  <p>What independence adds is a separate question, and it is worth separating. Additivity needs only that the
-    errors be uncorrelated. Take one random scale W for a whole sample, 0.2 or 1.4 with equal probability, and
-    independent normal errors multiplied by it: the errors are uncorrelated and have variance 1, so the standard
-    deviation of <span class="m">\sqrt n\,\bar X_n</span> is exactly 1 for every n, yet its law is a mixture that never
-    becomes normal, and a nominal 95 % interval covers 91.9 % <span class="evidence theorem">theorem</span> (91.5 % in
-    simulation; <a href="root-n.html">why √n</a>). Additivity gives the <em>size</em> of the error; independence, or
-    something close to it, gives its <em>shape</em>.</p>
-  <p>When the cross terms survive, they cost. With a correlation ρ between one observation and the next, the mean of n
-    observations is, for large n, as precise as that of about <span class="m">n(1 - \rho)/(1 + \rho)</span> independent ones: the rate
-    <span class="m">1/\sqrt n</span> is kept, the constant is not. At ρ = 0.9, 1 000 readings are worth 53
-    <span class="evidence theorem">theorem</span>, and an error bar that assumes independence is more than four times too small. For
-    data without a mean the law fails altogether: the average of Cauchy values has the same Cauchy law for every n, so
-    a thousand of them are no better than one <span class="evidence theorem">theorem</span>. Where √n holds it is
-    also the price list of inference: half the error costs four times the data, whether the tool is an interval, a
-    test or a posterior.</p>
-  <figure class="fig">
-    <div data-fig="spread"></div>
-    <figcaption>The spread of the mean against n, exact curves: independent data fall like 1/√n; correlated data reach
-      the same slope, higher up; Cauchy data do not fall.</figcaption>
-  </figure>
+  <h2 id="bayes">3 · Conditional probability and Bayes</h2>
+  <p>Conditioning is restricting and renormalising. Of 1 000 messages 100 are phishing; a filter flags 90 of them and
+    60 of the 900 others. Flagged given phishing is 0.90; phishing given flagged is 90/150 = 0.60. Bayes' theorem is
+    that computation in one line <span class="evidence theorem">theorem</span>
+    (<a href="conditional.html">conditional probability</a>). In statistics the same
+    <span class="m">P(\text{data} \mid \theta)</span> is read in two directions: with θ fixed it is a distribution over data,
+    where the frequentist works; with the data fixed it is the likelihood, which ranks values of θ but is not a
+    distribution over them. Evidence multiplies odds: a detector right 99 % of the time, facing 1 attack in 100 000,
+    is right 0.099 % of the time when it fires; two independent alerts give 8.9 %, three 90.7 %
+    <span class="evidence theorem">theorem</span>, but only if the alerts are independent.</p>
 
-  <h2 id="bayes">4 · Conditional probability and Bayes</h2>
-  <p>Conditioning is restricting and renormalising: keep only the outcomes compatible with what was learned, and
-    rescale them to add up to 1. Of 1 000 messages 100 are phishing; a filter flags 90 of them and 60 of the 900
-    legitimate ones. Flagged given phishing is 0.90; phishing given flagged is 90/150 = 0.60. Bayes' theorem is that
-    computation written once: multiply along a branch, add the branches that agree with the observation, divide
-    <span class="evidence theorem">theorem</span> (<a href="conditional.html">conditional probability</a>).</p>
-  <p>In statistics the same object is read in two directions. <span class="m">P(\text{data} \mid \theta)</span> with
-    <span class="m">\theta</span> fixed is a distribution over data, and that is where the frequentist works: the
-    probabilities are about repetitions of the experiment. With the data fixed and <span class="m">\theta</span>
-    varying it is the likelihood, which ranks the values of <span class="m">\theta</span> and is not a distribution
-    over them: for 7 successes in 20 its area is 1/21. Multiply it by a prior and normalise, and it becomes one. For
-    two hypotheses the computation is a product of odds, so evidence multiplies odds: an intrusion detector that
-    catches 99 % of attacks and clears 99 % of harmless events, facing an attack rate of 1 in 100 000, is right
-    0.099 % of the time when it fires; two independent alerts give 8.9 %, three 90.7 %
-    <span class="evidence theorem">theorem</span>. Independent is the word that carries the weight. If the second
-    detector merely repeats the first 10 % of the time, its likelihood ratio drops from 99 to 9.1 and two alerts give
-    0.89 %. Ten copies of the same evidence are one piece of evidence <span class="evidence opinion">opinion</span>.</p>
-
-  <h2 id="updating">5 · Prior × likelihood → posterior</h2>
+  <h2 id="updating">4 · Prior × likelihood → posterior</h2>
   <p>The posterior is proportional to the likelihood times the prior. For a success rate with a Beta(a, b) prior,
-    updating is adding counts: Beta(a + k, b + n − k), with a mean that averages the prior's and the observed rate,
-    weighted by <span class="m">a + b</span> and n <span class="evidence theorem">theorem</span>
-    (<a href="updating.html">updating</a>). Three things follow. The order and the grouping of the data do not matter:
-    today's posterior is tomorrow's prior, a complete state, and the old data can be forgotten. What was <em>not</em>
-    observed does not matter either: 7 successes in 20 give the same posterior whether one planned 20 trials or
-    stopped at the seventh success, while the p-values against one half are 0.132 and 0.084
-    (the likelihood principle, debated; Berger and Wolpert 1988 <span class="evidence record">source</span>). And nothing can be learned about what the prior excludes: if the prior is exactly 0 above 0.2 and the
-    truth is 0.35, the posterior becomes ever more certain of a value just below 0.2 (Cromwell's rule, a name due to
-    Lindley <span class="evidence record">source</span>).</p>
-  <p>Updating is central because it is the rule that coherence asks for: someone who plans to change their mind in
-    another way can be offered bets that lose for certain (Lewis's argument, published by Teller in 1973; the
-    assumptions are disputed <span class="evidence record">source</span>). It also answers the question one
-    actually asks, the probability of the parameter given the data, predicts the next observation and supports a
-    decision by its expected cost. Its price is the prior.</p>
-  <p>How high is the price? The same observed rate, 0.35, gives a mean of 0.364, 0.225 or 0.142 after 20 trials under
-    three priors of weight 2, 20 and 100, and 0.350, 0.348 or 0.338 after 2 000. In a simulated stream from a
-    true rate of 0.35 the three beliefs differ by 0.26 after 20 trials and by 0.012 after 2 000
-    <span class="evidence measurement">measured</span>. The weight of the prior,
-    <span class="m">(a + b)/(a + b + n)</span>, falls below one tenth after <span class="m">9(a + b)</span> trials.
-    Where data are few the prior is a decision, to be shown next to its alternatives
-    <span class="evidence opinion">opinion</span>; where they are many, it stops mattering. A prior also earns its place
-    when a point estimate is useless: after 50 trials without a failure, 0 is not a sensible answer, and the
-    posterior bound of 0.057 is (the exact frequentist bound is 0.058).</p>
+    updating is adding counts, Beta(a + k, b + n − k), and the posterior mean is a weighted average of the prior's
+    mean and the observed rate, with the prior counting as a + b earlier trials
+    <span class="evidence theorem">theorem</span> (<a href="updating.html">prior, likelihood, posterior</a>).
+    Updating is central because it is coherent (planning to change one's mind otherwise exposes one to sure-loss bets:
+    Lewis's argument, published by Teller in 1973 <span class="evidence record">source</span>), because it gives a
+    probability for the parameter itself, and because it works online: today's posterior is tomorrow's prior.</p>
+  <p>How much does the prior decide? The same observed rate, 0.35, gives a posterior mean of 0.364, 0.225 or 0.142
+    after 20 trials under three priors, and 0.350, 0.348 or 0.338 after 2 000 <span class="evidence theorem">theorem</span>.
+    In a simulated stream the three beliefs differ by 0.26 after 20 trials and by 0.012 after 2 000
+    <span class="evidence measurement">measured</span>. With few data the prior is a decision, to be shown beside its
+    alternatives; with many, it fades <span class="evidence opinion">opinion</span>.</p>
   <figure class="fig">
     <div data-fig="priors"></div>
-    <figcaption>Three priors after the same 20 and 2 000 trials (true rate 0.35, dashed), seed 20261201. At first the
-      prior decides; at the end the data do.</figcaption>
+    <figcaption>Three priors after the same 20 and 2 000 trials (true rate 0.35, dashed), seed 20261201.</figcaption>
   </figure>
-  <p>Priors and models mislead in three ways. A prior of zero cannot be corrected. A “neutral” prior is neutral only on
-    one scale: uniform on p is a bell on the log-odds; Jeffreys' prior is invariant (1946 <span class="evidence record">source</span>),
-    a convention rather than a certificate. And a wrong likelihood gives a confident wrong answer: if each trial
-    repeats the last with probability 0.8, a 95 % credible interval that assumes independence covers the truth
-    48.8 % of the time, against a predicted 48.6 % <span class="evidence measurement">measured</span>; in general, credible
-    sets of a wrong model are not valid confidence sets (Kleijn and van der Vaart 2012
+  <p>The examples show both sides. After 50 trials without a failure, the estimate 0 is useless, while the posterior
+    says the rate is below 0.057 with 95 % probability. A response-time prior N(200, 50²) and ten measurements averaging
+    150 give 153 ± 12: precisions add, as variances do for sums. But a prior of exactly zero can never learn
+    (Cromwell's rule, Lindley's name <span class="evidence record">source</span>), and with a million coin flips a
+    p-value of 0.01 rejects a fair coin while the posterior gives it 0.97: Lindley's paradox (1957
+    <span class="evidence record">source</span>), two schools answering different questions. And a wrong likelihood
+    misleads both: its credible sets are not valid confidence sets (Kleijn and van der Vaart 2012
     <span class="evidence record">source</span>).</p>
-  <p>The two schools can also disagree outright. Toss a coin a million times and get 501 288 heads: the two-sided
-    p-value is 0.0100, a rejection at the usual level. Give “fair” and “any bias, all equally likely” 50 : 50 and the
-    posterior probability of fairness is 0.967 <span class="evidence theorem">theorem</span>. This is Lindley's paradox
-    (1957, described earlier by Jeffreys <span class="evidence record">source</span>). Both numbers are right: the p-value never
-    looks at the alternative, and the posterior punishes one that wastes its prior on biases already excluded. Report
-    the effect, 50.13 %, next to either <span class="evidence opinion">opinion</span>.</p>
 
-  <h2 id="meeting">6 · Where the two parts meet</h2>
-  <p>In a success rate the observed frequency converges to the truth almost surely, by the strong law. The posterior
-    mean averages it with a prior whose weight goes to 0, so it converges too, and the posterior variance is of order
-    <span class="m">1/n</span>: the posterior concentrates on the truth almost surely, at the rate
-    <span class="m">1/\sqrt n</span> <span class="evidence theorem">theorem</span>. Its spread and the frequentist standard
-    error are then the same number: at n = 2 000 and p = 0.35, 0.01066 and 0.01067. Precisions add in the Bayesian
-    case as variances add in the sampling case, and it is the same √n. The difference that remains is one of
-    meaning: a credible interval is a statement about the parameter given the data and the prior, a confidence
-    interval about a procedure under repetition. A strong wrong prior shows the gap: at n = 20 and p = 0.35 a
-    95 % credible interval from a prior worth 100 trials of rate 0.1 contains p practically never
-    <span class="evidence theorem">theorem</span>.</p>
+  <h2 id="meeting">5 · Where the two halves meet</h2>
+  <p>The observed rate converges to the truth almost surely, by the strong law; the weight of the prior goes to 0; the
+    posterior variance shrinks like <span class="m">1/n</span>. So the posterior concentrates on the truth almost surely,
+    at the rate <span class="m">1/\sqrt n</span> <span class="evidence theorem">theorem</span>, and its spread becomes the
+    frequentist standard error: 0.0107 and 0.0107 at n = 2 000 and p = 0.35. Precisions add as variances add: it is the
+    same √n.</p>
 
-  <h2 id="nature">7 · Nature</h2>
-  <p>A litre of gas has 2.7 × 10²² molecules, so the fluctuations of its pressure are of order 6 × 10⁻¹² of the
-    value; thermodynamics is a law of large numbers. A grain in water wanders a distance that grows like the square root of time,
-    and Perrin's measurement of it helped to settle that atoms exist <span class="evidence record">source</span>. A photon in the
-    Sun performs the same walk, some 6 × 10²³ steps of a tenth of a centimetre, and takes of the order of 10⁵ years where a straight
-    path would take two seconds: about 170 000 years in the model of Mitalas and Sills (1992), although Stix (2003) argues that the
-    <em>energy</em> takes about thirty million <span class="evidence record">source</span>.</p>
-  <p>The difference between the modes matters when the average and the run part company. Multiply one's wealth each
-    round by 1.5 or 0.6 with a fair coin: the mean grows by 5 % per round, but the logarithm of one player's wealth
-    has negative drift and the strong law sends it to <span class="m">-\infty</span>. After 100 rounds 86.4 % of players
-    are below their start; in 2 000 simulated players the average was 15.6 while the true mean is 131.5, because the
-    players who carry it are too rare to appear <span class="evidence measurement">measured</span>. An expectation
-    describes a population; an almost sure limit describes a life. The same arithmetic is used to explain why desert
-    annuals keep some seeds dormant (Cohen 1966; Gremer and Venable 2014 <span class="evidence record">source</span>).</p>
-  <p>Bayes appears in the search for Air France 447, whose wreck was found in 2011, after about a week of search,
-    where a posterior computed by Stone and colleagues said to look, because they had allowed that the beacons might
-    have failed and had not discarded the areas where nothing was heard
-    <span class="evidence record">source</span>; and, as a formal identity, in the replicator equation, where a
-    type's new frequency is its old frequency times its fitness over the mean fitness. The identity is of form
-    only <span class="evidence opinion">opinion</span>.</p>
+  <h2 id="nature">6 · Nature</h2>
+  <p>A litre of gas holds about 2.7 × 10²² molecules, so its pressure, an average, wobbles by a few parts in 10¹²:
+    thermodynamics is a law of large numbers. A pollen grain pushed by molecules wanders √n, not n, and Perrin's
+    measurement of that law helped to establish that atoms exist <span class="evidence record">source</span>. In a game
+    that multiplies one's money by 1.5 or 0.6 at the toss of a coin the average grows, yet 86 % of players end below
+    their start after 100 rounds: an expectation describes a crowd, an almost sure limit one life
+    <span class="evidence theorem">theorem</span>. And the wreck of Air France 447 was found in 2011, where a posterior
+    that was updated after every failed search said to look (Stone et al. 2014 <span class="evidence record">source</span>;
+    <a href="nature.html">nature</a>).</p>
 
   <h2 id="final">Final considerations</h2>
-  <p>Three lessons carry over <span class="evidence opinion">opinion</span>. First, <strong>say which convergence</strong>:
-    “it converges” is an incomplete sentence, and the mode decides whether the promise concerns my run, a single time,
-    an average or a shape. Second, <strong>√n is a consequence, not a law of nature</strong>: it follows from additive
-    variances, and a dependence nobody modelled, or a variance that does not exist, removes it without warning.
-    Third, <strong>the prior and the model are both assumptions</strong>, and Bayes' merit is to write them
-    down. The posterior is as good as the data, the likelihood and the beliefs that went into it; it is better than the
-    alternatives at showing which of the three is doing the work.</p>
+  <p><span class="evidence opinion">opinion</span> Three lessons carry over. <strong>Say which convergence</strong>: the
+    mode decides whether a promise concerns my run, a single time, an average or a shape. <strong>√n is a
+    consequence</strong> of additive variances; a dependence nobody modelled, or a variance that does not exist, removes
+    it. <strong>The prior and the model are both assumptions</strong>, and the merit of Bayes is to write them down.</p>
 
   <h2 id="refs">References</h2>
-  <p class="small muted">Looked up on 1 December 2026 in abstracts, bibliographic records and secondary pages; full texts were not read. Two standard theorems, the general strong law and Slutsky's, are quoted from the notes and from textbooks' usual statements without a citation that was checked; Khinchin's law of the iterated logarithm, mentioned on the LLN and CLT page, is dated 1923 or 1924 by different sources.</p>
+  <p class="small muted">Looked up on 1 December 2026 in abstracts and bibliographic records. The general strong law and Slutsky's theorem are standard textbook results quoted from the notes.</p>
   <ol class="refs">
-    <li>The author's notes, HW8 (Map; Modes of convergence and limit theorems; Why root n; Bayesian inference; Nature, universe and intuition) and the concept notes on the modes, Borel–Cantelli, the strong law, Slutsky and the delta method, effective sample size, conditional probability, Bayesian updating, conjugate priors, examples and traps.</li>
-    <li>A. W. van der Vaart, <em>Asymptotic Statistics</em>, Cambridge University Press, 1998 (Glivenko–Cantelli, theorem 19.1; Bernstein–von Mises). B. J. K. Kleijn, A. W. van der Vaart, The Bernstein–von Mises theorem under misspecification, <em>Electronic Journal of Statistics</em> 6 (2012) 354–381.</li>
-    <li>D. V. Lindley, A statistical paradox, <em>Biometrika</em> 44 (1957) 187–192. E.-J. Wagenmakers, A. Ly, History and nature of the Jeffreys–Lindley paradox, <em>Archive for History of Exact Sciences</em> (2022). H. Jeffreys, An invariant form for the prior probability in estimation problems, <em>Proc. Royal Society A</em> 186 (1946) 453–461.</li>
-    <li>J. O. Berger, R. L. Wolpert, <em>The Likelihood Principle</em>, 2nd ed., IMS Lecture Notes – Monograph Series 6, 1988. P. Teller, Conditionalization and observation, <em>Synthese</em> 26 (1973) 218–258, with Lewis's argument; B. Skyrms, Dynamic coherence and probability kinematics, <em>Philosophy of Science</em> 54 (1987) 1–20.</li>
-    <li>R. Mitalas, K. R. Sills, On the photon diffusion time scale for the Sun, <em>Astrophysical Journal</em> 401 (1992) 759. M. Stix, On the time scale of energy transport in the Sun, <em>Solar Physics</em> 212 (2003) 3–6. J. Perrin, Mouvement brownien et réalité moléculaire, <em>Annales de chimie et de physique</em> (1909); Nobel prize in Physics 1926.</li>
-    <li>O. Peters, The ergodicity problem in economics, <em>Nature Physics</em> 15 (2019) 1216–1221. D. Cohen, Optimizing reproduction in a randomly varying environment, <em>J. Theoretical Biology</em> 12 (1966) 119–129. J. R. Gremer, D. L. Venable, Bet hedging in desert winter annual plants, <em>Ecology Letters</em> 17 (2014) 380–387.</li>
-    <li>L. D. Stone, C. M. Keller, T. M. Kratzke, J. P. Strumpfer, Search for the wreckage of Air France Flight AF 447, <em>Statistical Science</em> 29 (2014) 69–80. M. Harper, The replicator equation as an inference dynamic, arXiv:0911.1763 (2009); C. R. Shalizi, Dynamics of Bayesian updating with dependent data and misspecified models, <em>Electronic Journal of Statistics</em> 3 (2009) 1039–1074 (appendix).</li>
+    <li>The author's notes, HW8 (Map; Modes of convergence and limit theorems; Why root n; Bayesian inference; Nature) and the concept notes.</li>
+    <li>D. V. Lindley, A statistical paradox, <em>Biometrika</em> 44 (1957) 187–192. B. J. K. Kleijn, A. W. van der Vaart, The Bernstein–von Mises theorem under misspecification, <em>Electronic Journal of Statistics</em> 6 (2012) 354–381.</li>
+    <li>P. Teller, Conditionalization and observation, <em>Synthese</em> 26 (1973) 218–258, with Lewis's argument.</li>
+    <li>J. Perrin, Mouvement brownien et réalité moléculaire, <em>Annales de chimie et de physique</em> (1909); Nobel prize in Physics 1926. O. Peters, The ergodicity problem in economics, <em>Nature Physics</em> 15 (2019) 1216–1221.</li>
+    <li>L. D. Stone, C. M. Keller, T. M. Kratzke, J. P. Strumpfer, Search for the wreckage of Air France Flight AF 447, <em>Statistical Science</em> 29 (2014) 69–80.</li>
   </ol>
 
 </article>

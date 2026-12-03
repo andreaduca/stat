@@ -1,18 +1,19 @@
 /* updating-page.js — prior, likelihood, posterior. Bayes by hand on three hypotheses; the same with a continuum
    (U1, three curves and the weighted average); E6 three priors learning from one stream of data (the second and last
-   animation); sequential = batch and the stopping rule; why updating is central. [[Bayesian updating - prior,
-   likelihood, posterior]], [[Conjugate priors - Beta-Binomial and Normal-Normal]], note 03 §2. */
+   animation); sequential = batch; why updating is central; examples of priors and likelihoods and how much they
+   decide; advantages and limits. [[Bayesian updating - prior, likelihood, posterior]], [[Conjugate priors -
+   Beta-Binomial and Normal-Normal]], note 03 §2–4, examples B1–B6. */
 
-import { el, explain, field, pageLink } from '../../../assets/js/ui/dom.js';
+import { el, field, pageLink } from '../../../assets/js/ui/dom.js';
 import { startPage } from '../../../assets/js/ui/page.js';
-import { labPanel, section, table as dataTable } from '../../../assets/js/ui/lab.js';
+import { labPanel, table as dataTable } from '../../../assets/js/ui/lab.js';
 import { plot } from '../../../assets/js/ui/plot.js';
 import { barChart } from '../../../assets/js/ui/barchart.js';
 import { m, M } from '../../../assets/js/ui/math.js';
 import { nice } from '../../../assets/js/ui/format.js';
 import { show, onCommit, numberOr } from '../../../assets/js/ui/dock.js';
 import { logGrid } from '../core/convergence.js';
-import { betaPosterior, betaUpdate, priorCurve, likelihoodCurve, posteriorCurve, posteriorPath, discretePosterior, stoppingRulePValues } from '../core/bayes.js';
+import { betaPosterior, betaUpdate, priorCurve, likelihoodCurve, posteriorCurve, posteriorPath, discretePosterior, normalPosterior, zeroEvents, lindley } from '../core/bayes.js';
 import { updatingStream } from '../core/experiments.js';
 import { readInputs, dock, rejected } from './inputs.js';
 import { legend, symbols, evidenceHtml, abstract, anchor, curve, card, p, h3, MUTED, PRIOR, LIKELIHOOD, POSTERIOR } from './widgets.js';
@@ -81,10 +82,6 @@ function components() {
       ]),
     ]),
     p(`Two successes out of three moved belief from 0.2 towards 0.5 and 0.8: ${f3(d.posterior[0])}, ${f3(d.posterior[1])}, ${f3(d.posterior[2])}. θ = 0.2 fell from 0.50 to ${d.posterior[0].toFixed(2)}, but did not vanish: it was the favourite before. With a continuum of θ the sum becomes an integral and nothing else changes.`),
-    explain([
-      `<strong>The theorem</strong> ${T}: the joint probability of (θ, x) is ${m`p(x \mid \theta)\,\pi(\theta)`}. Condition on x: divide by the total ${m`m(x)`}. Since ${m`m(x)`} does not depend on θ, one writes <em>posterior ∝ likelihood × prior</em>.`,
-      `<strong>A zero stays zero</strong> ${T}: if ${m`\pi(\theta) = 0`} then ${m`\pi(\theta \mid x) = 0`} for every x. Data can only redistribute the belief one has put somewhere (${link('priors.html', 'Priors and conclusions')}).`,
-    ], 'Why this is a theorem'),
   ]);
 }
 
@@ -214,7 +211,7 @@ function e6Build(inputs, p0) {
       rows: grid.map((n, j) => ({ n, ...Object.fromEntries(PRIORS.flatMap((pr, i) => [[`mean_${pr.a}_${pr.b}`, ribbons[i][j].mean], [`lo_${pr.a}_${pr.b}`, ribbons[i][j].lo], [`hi_${pr.a}_${pr.b}`, ribbons[i][j].hi]])) })),
       summary: { seed: inputs.seed, p0, at20: means(a20), at2000: means(aN) },
     }),
-    why: `this is where the two halves of the homework meet. The observed rate converges to p₀ almost surely (strong law, ${link('limits.html', 'LLN and CLT')}), the weight of the prior goes to 0, and the posterior’s SD shrinks like ${m`1/\sqrt n`} (${link('root-n.html', 'Why √n')}): so the posterior concentrates on the truth ${T}.`,
+    why: `this is where the two halves of the homework meet. The observed rate converges to p₀ almost surely (strong law, ${link('convergence.html', 'Convergence')}), the weight of the prior goes to 0, and the posterior’s SD shrinks like ${m`1/\sqrt n`} (${link('root-n.html', 'Why √n')}): so the posterior concentrates on the truth ${T}.`,
     notes: [`The concentration is proved by the same tools: the posterior mean is ${m`w\,\frac{a}{a+b} + (1 - w)\,\frac{k}{n}`}, with ${m`w \to 0`} and ${m`k/n \to p_0`} a.s.; the posterior variance is ${m`\frac{\mu(1-\mu)}{a+b+n+1} \to 0`}, with ${m`\mu`} the posterior mean; Chebyshev does the rest. For regular models in general the posterior becomes normal, centred at the maximum-likelihood estimate with variance ${m`1/(n\,I(\theta_0))`} (Bernstein–von Mises, van der Vaart 1998 ${S}), provided that the model contains the truth and the prior does not exclude it.`],
   });
 }
@@ -224,7 +221,7 @@ function e6Build(inputs, p0) {
 function sequential() {
   const chunks = [[2, 5], [3, 10], [2, 5]];
   const run = (order) => { let a = 2, b = 18; return order.map((i) => { const [k, n] = chunks[i]; ({ A: a, B: b } = betaUpdate(a, b, k, n)); return `Beta(${a}, ${b})`; }); };
-  const x = run([0, 1, 2]), y = run([2, 0, 1]), w = stoppingRulePValues(7, 20);
+  const x = run([0, 1, 2]), y = run([2, 0, 1]);
   return card('Today’s posterior is tomorrow’s prior', [
     p('The data arrive in three pieces: 2 of 5, 3 of 10, 2 of 5. Update after each, in two different orders, and once at the end with all 7 of 20:'),
     dataTable(['', 'start', 'after the first', 'after the second', 'after the third'], [
@@ -232,8 +229,6 @@ function sequential() {
     ], 'prose'),
     disp('\\pi(\\theta \\mid x_1, x_2) &\\propto p(x_1 \\mid \\theta)\\, p(x_2 \\mid \\theta)\\, \\pi(\\theta) \\\\ &\\propto p(x_2 \\mid \\theta)\\, \\pi(\\theta \\mid x_1)'),
     p(`The result is the same ${T}, as long as the observations are independent given θ: a product does not depend on the order or the grouping of its factors. So the posterior is a complete <strong>state</strong>: the old data can be forgotten (like Welford’s running mean and variance in ${'<a href="../hw05/welford.html">HW5</a>'}).`),
-    h3('What was not seen does not matter'),
-    p(`The same 7 successes in 20 could come from “do 20 trials” or from “go on until the 7th success”. The two likelihoods are proportional, so the posterior is the same ${T}. The p-values against p = ½ (towards few successes) are <strong>${f3(w.binomial)}</strong> and <strong>${f3(w.negativeBinomial)}</strong>: they also count results that could have happened and did not. Whether that is a virtue or a fault is the <em>likelihood principle</em>, still debated ${S}.`),
   ]);
 }
 
@@ -242,12 +237,46 @@ function sequential() {
 function why() {
   return card('Why updating is central', [
     el('ul', {}, [
-      `<strong>It is the rule that coherence asks for.</strong> Someone who plans to change their probabilities in any other way can be offered a set of bets that loses for certain (Lewis, reported by Teller 1973; Skyrms proved the converse ${S}). The argument assumes that one learns exactly that an event happened, and that bets measure belief; both are disputed.`,
-      `<strong>It answers the question one asks.</strong> The posterior is a probability statement about θ, given these data: “p is in [0.18, 0.57] with probability 95 %”, not “a procedure that covers p 95 % of the time”. The price is the prior.`,
-      `<strong>It predicts.</strong> Average the model over the posterior: for a Beta posterior, the probability that the <em>next</em> trial succeeds is the posterior mean, ${m`(a + k)/(a + b + n)`}.`,
-      `<strong>It decides.</strong> Whatever the cost of being wrong, choose the action with the least expected cost under the posterior. For squared cost the best estimate is the posterior mean ${T}:${M`\mathbb{E}[(\theta - c)^2 \mid x] &= \operatorname{Var}(\theta \mid x) \\ &\quad + (\mathbb{E}[\theta \mid x] - c)^2`}which is smallest at ${m`c = \mathbb{E}[\theta \mid x]`}.`,
-      `<strong>It learns.</strong> With enough data from a model that contains the truth, priors that did not exclude it agree, and agree with the frequentist answer (E6, and <a href="root-n.html#E5">Why √n, E5</a>).`,
+      `<strong>It is coherent.</strong> Planning to change one’s probabilities any other way exposes one to bets that lose for certain (Lewis, published by Teller 1973 ${S}; the assumptions are debated).`,
+      `<strong>It answers the question asked</strong>: a probability for θ given these data, “p is in [0.18, 0.57] with probability 95 %”.`,
+      `<strong>It learns online</strong>: the posterior is a complete state, and it concentrates on the truth (E6).`,
+      `<strong>It predicts and decides</strong>: the next trial succeeds with probability ${m`(a + k)/(a + b + n)`}; under squared cost the best estimate is the posterior mean ${T}.`,
     ].map((t) => el('li', { html: t }))),
+  ]);
+}
+
+/* ---------- examples: how much the prior decides ---------- */
+
+const FIXED = [[1, 1, 'uniform Beta(1, 1)'], [2, 18, 'informative Beta(2, 18)'], [10, 90, 'strong Beta(10, 90)']];
+const DATA = [[7, 20], [70, 200], [700, 2000]];
+
+function examples() {
+  const cell = ([k, n], a, b) => { const q = betaPosterior(a, b, k, n); return `${f3(q.mean)} [${f3(q.ci95[0])}, ${f3(q.ci95[1])}]`; };
+  const b4 = normalPosterior({ mu0: 200, tau: 50, sigma: 40, n: 10, xbar: 150 }), z = zeroEvents(50), L = [100, 1e4, 1e6].map((n) => lindley(n));
+  return card('Examples: what the prior and the likelihood decide', [
+    h3('The success rate of an exploit: the same observed rate, 0.35, three priors'),
+    dataTable(['prior', ...DATA.map(([k, n]) => `${k} of ${nice(n)}`)], [
+      ...FIXED.map(([a, b, name]) => [name, ...DATA.map((d) => cell(d, a, b))]),
+    ], 'prose'),
+    p(`Posterior mean [95 % credible interval]. At n = 20 the prior <strong>decides</strong> (0.364 or 0.142: two conclusions about the same exploit); at n = 2 000 the three agree within 0.012. A prior counts as ${m`a + b`} earlier trials, and its weight falls below 10 % after ${m`9(a + b)`}: 18 trials for the uniform prior, 900 for the strong one.`),
+    dataTable(['example', 'prior × likelihood', 'what it shows'], [
+      ['a response time (B4)', `normal N(200, 50²) × 10 measurements, mean 150, σ = 40`, `precisions add: posterior ${b4.mean.toFixed(1)} ± ${b4.sd.toFixed(1)}, ${(100 * b4.wData).toFixed(0)} % of the weight on the data (shrinkage, as in a Kalman filter)`],
+      ['50 trials, no failure (B3)', 'uniform × binomial with 0 events', `the estimate 0 is useless; the posterior Beta(1, 51) says the rate is below ${z.bayes.toFixed(3)} with 95 % (exact frequentist bound ${z.exact.toFixed(3)})`],
+      ['a prior of zero (Cromwell)', 'uniform on [0, 0.2], truth 0.35', 'the posterior piles up ever more confidently just below 0.2: data cannot revive what the prior excluded'],
+      ['a coin, n large (Lindley)', '“fair” vs “any bias, all equally likely”, 50 : 50', `with z = 2.576 the p-value stays at about 0.01 (reject), while P(fair | data) is ${L[0].pH0.toFixed(2)}, ${L[1].pH0.toFixed(2)}, ${L[2].pH0.toFixed(2)} at n = 100, 10⁴, 10⁶: same data, opposite conclusions`],
+    ], 'words prose wrap'),
+    p(`The applications are the same everywhere: alert triage and medical tests (base rates, ${link('conditional.html', 'Conditional probability')}), success, defect and conversion rates, sensor fusion, reliability and rare events, testing.`, 'small'),
+  ]);
+}
+
+function balance() {
+  const box = (title, items) => el('div', { class: 'two-box' }, [h3(title), el('ul', {}, items.map((t) => el('li', { html: t })))]);
+  return card('Advantages, limits, influence on conclusions', [
+    el('div', { class: 'cols' }, [
+      box('Advantages', ['probability statements about the parameter itself;', 'knowledge from before is used, and written down where it can be criticised;', `sequential, order-free updating ${T};`, 'works for small samples and events never seen;', 'decisions follow from expected costs.']),
+      box('Limits', ['the prior is a choice, decisive for small n: show several (the table above);', `a zero prior can never be corrected ${T}, and “neutral” priors are neutral on one scale only (uniform on p is not uniform on the log-odds);`, 'outside conjugate models the integral has no formula (simulation, MCMC);', `a wrong likelihood gives a narrow posterior around the wrong value ${S};`, 'it can contradict a p-value, and both can be reasonable.']),
+    ]),
+    p(`<strong>Influence.</strong> The prior weighs ${m`(a + b)/(a + b + n)`} in a Beta model (a precision ${m`1/\tau^2`} in a normal one): it decides when data are few, fades when they are many, and stays forever where it is zero. The likelihood is shared by both schools, so a wrong model hurts both. ${evidenceHtml('O')}`),
   ]);
 }
 
@@ -263,16 +292,16 @@ startPage({
     if (error) { stopE6(); e6.key = null; return [rejected(error)]; }
     return [
       abstract({
-        question: 'What are the prior, the likelihood and the posterior, how does Bayes’ theorem combine them, and why is this updating the heart of Bayesian inference?',
+        question: 'What are the prior, the likelihood and the posterior, how does Bayes’ theorem combine them, why is updating central, and how much do the prior and the likelihood decide?',
         findings: [
           '<strong>Posterior = prior × likelihood, renormalised.</strong> The prior is a distribution over the unknown; the likelihood only ranks its values; the posterior is a distribution again.',
           '<strong>For a success rate, updating is adding counts</strong>: Beta(a, b) becomes Beta(a + k, b + n − k), and its mean is a weighted average of the prior’s and the observed rate.',
           '<strong>Three beliefs that differ by 0.26 after 20 trials differ by 0.012 after 2 000</strong>: the prior decides small samples, the data decide large ones.',
-          '<strong>Order and grouping do not matter</strong>: today’s posterior is tomorrow’s prior, and it is all one needs to keep.',
+          '<strong>Priors help and mislead</strong>: they give answers where a point estimate cannot (50 trials, no failure), but a zero prior never learns, and a p-value and a posterior can disagree (Lindley).',
         ],
-        sections: [['components', 'Three components, one multiplication'], ['U1', 'U1 · prior × likelihood = posterior'], ['E6', 'E6 · three beliefs, one stream'], ['sequential', 'Today’s posterior is tomorrow’s prior'], ['why', 'Why updating is central']],
+        sections: [['components', 'Three components, one multiplication'], ['U1', 'U1 · prior × likelihood = posterior'], ['E6', 'E6 · three beliefs, one stream'], ['sequential', 'Today’s posterior is tomorrow’s prior'], ['why', 'Why updating is central'], ['examples', 'Examples'], ['balance', 'Advantages, limits, influence']],
       }),
-      anchor('components', components()), anchor('U1', u1(page)), anchor('E6', e6Panel(inputs, page)), anchor('sequential', sequential()), anchor('why', why()),
+      anchor('components', components()), anchor('U1', u1(page)), anchor('E6', e6Panel(inputs, page)), anchor('sequential', sequential()), anchor('why', why()), anchor('examples', examples()), anchor('balance', balance()),
     ];
   },
 });

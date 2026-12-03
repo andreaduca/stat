@@ -116,14 +116,11 @@ hw07/             homework 7 — statistical independence: contingency tables, �
   js/pages/         shell.js, inputs.js (the input dock), widgets.js (mosaic, residual grids, causal diagrams, view
                     switch), essay-figures.js, one *-page.js per page
 hw08/             homework 8 — modes of convergence, the √n, and Bayesian inference
-  index.html convergence.html limits.html root-n.html conditional.html updating.html priors.html
-  nature.html essay.html
+  index.html convergence.html root-n.html conditional.html updating.html nature.html essay.html
   css/hw08.css      the implication diagram, errors as vectors, the probability tree, the line of odds
-  js/core/          the maths, documented for study: convergence (the four modes, counterexamples, snapshot and future
-                    of a mean, summable bounds, the CLT and its single path), limits (Wald and log-odds intervals,
-                    exact coverage), rootn (additivity, AR(1) and effective sample size, Cauchy, uncorrelated but
-                    dependent), bayes (Beta and Normal updates, odds, stopping rules, Cromwell, coverage of credible
-                    intervals, Lindley, the multiplicative game), experiments (the simulations)
+  js/core/          the maths, documented for study: convergence (the four modes, counterexamples, the CLT and
+                    its single path), rootn (additivity, AR(1) and effective sample size, Cauchy), bayes (Beta and
+                    Normal updates, odds, zero events, Lindley, the multiplicative game), experiments (simulations)
   js/workers/sim.js the Web Worker that runs the experiments
   js/pages/         shell.js, inputs.js (the input dock), modes.js (the four modes and the eight arrows, as data),
                     widgets.js (the clickable diagram), essay-figures.js, one *-page.js per page

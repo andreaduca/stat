@@ -1,23 +1,24 @@
-/* convergence-page.js — the four modes of convergence. One bundle of runs looked at in four ways; the
-   table of definitions; the implication diagram with a picture for every counterexample; E1 the runs of
-   Bernoulli(1/n) and Bernoulli(1/n²) growing over n (the one animation of this page) with the Borel–Cantelli
-   lemmas that explain them; E2 one time against the whole future; E3 where the runs, the mean and the shape
-   tell different stories. [[Convergence modes - relations and proofs]], [[Borel-Cantelli lemmas]], examples C1–C4. */
+/* convergence-page.js — the four modes of convergence and their roles. One bundle of runs looked at in four ways;
+   the table of definitions; the implication diagram with a picture for every counterexample; E1 the runs of
+   Bernoulli(1/n) and Bernoulli(1/n²) growing over n (the one animation of this page); the two laws of large
+   numbers and the lemma that separates them; the CLT, whose histogram settles while no run does; the table of
+   which result uses which mode. [[Convergence modes - relations and proofs]], [[Borel-Cantelli lemmas]],
+   [[Strong law of large numbers]], note 01. */
 
-import { el, explain, field, pageLink } from '../../../assets/js/ui/dom.js';
+import { el, field, pageLink } from '../../../assets/js/ui/dom.js';
 import { startPage } from '../../../assets/js/ui/page.js';
-import { labPanel, section, table as dataTable } from '../../../assets/js/ui/lab.js';
+import { labPanel, table as dataTable } from '../../../assets/js/ui/lab.js';
 import { plot } from '../../../assets/js/ui/plot.js';
 import { m, M } from '../../../assets/js/ui/math.js';
 import { nice, pct } from '../../../assets/js/ui/format.js';
 import { show, onCommit, numberOr } from '../../../assets/js/ui/dock.js';
 import { normal } from '../../../assets/js/core/samplers.js';
 import { normPdf } from '../../../assets/js/core/numeric.js';
-import { logGrid, expectedOnes, laterOne, countUpTo, exactTailFairBits, deviates, typewriter, spike, meanPaths, cltSample, latticeHistogram } from '../core/convergence.js';
-import { stream, ID, momentStudy } from '../core/experiments.js';
+import { logGrid, expectedOnes, laterOne, exactTailFairBits, deviates, typewriter, spike, meanPaths, cltSample, latticeHistogram, lilEnvelope } from '../core/convergence.js';
+import { stream, ID, singlePath } from '../core/experiments.js';
 import { MODES } from './modes.js';
 import { readInputs, dock, rejected } from './inputs.js';
-import { implicationDiagram, legend, symbols, evidenceHtml, abstract, anchor, curve, densityBars, getRun, pending, updatingFlag, card, p, h3, MUTED, INK } from './widgets.js';
+import { implicationDiagram, legend, symbols, evidenceHtml, abstract, anchor, curve, getRun, pending, updatingFlag, card, p, h3, MUTED, INK } from './widgets.js';
 import { hw08Shell, PAGES, STICKY, MEMORY } from './shell.js';
 
 const HW = 'hw08', A = 'var(--s1)', B = 'var(--s2)';
@@ -148,15 +149,7 @@ function implications() {
   return card('Which implies which', [
     p('Choose an arrow (click, or Tab and Enter). Solid: a theorem, with its proof in a line. Dashed with a ✗: false in general, with a sequence that shows it.'),
     implicationDiagram({ side: true, selected: picked.id, onPick: (id) => { picked.id = id; }, picture: (id) => PICTURES[id]?.() ?? null }),
-    el('div', { class: 'impl-partial' }, [
-      h3('Four ways back, with an extra assumption'),
-      el('ul', {}, [
-        `Fast enough in probability, ${m`\sum_n P(|X_n - X| > \varepsilon) < \infty`} for every ${m`\varepsilon`}, gives <strong>almost surely</strong> ${T} (below).`,
-        `In distribution to a <strong>constant</strong> gives <strong>in probability</strong> ${T}: a histogram that collapses on one point leaves no room elsewhere.`,
-        `In probability gives almost surely <strong>along a subsequence</strong>: look only at times far enough apart ${S}.`,
-        `In probability, with the ${m`X_n^2`} uniformly integrable (no mass escaping to huge values, as in C3), gives <strong>L²</strong> ${S}.`,
-      ].map((t) => el('li', { html: t }))),
-    ]),
+    p(`One arrow comes back with an assumption: in distribution to a <strong>constant</strong> gives in probability ${T}, because a histogram that collapses on one point leaves no room elsewhere.`, 'small'),
   ]);
 }
 
@@ -256,106 +249,78 @@ function e1Build(got, spec, inputs, page, redraw) {
   });
 }
 
-/* ---------- Borel–Cantelli ---------- */
+/* ---------- the laws of large numbers ---------- */
 
-function borelCantelli() {
-  return card('The tool behind E1: will it happen infinitely often?', [
-    p(`Let ${m`A_n`} be an event at time ${m`n`} (in E1, “the run shows a 1”). The Borel–Cantelli lemmas read the answer off the sum of the probabilities ${T}:`),
+function laws() {
+  const box = (title, tex, text) => el('div', { class: 'two-box' }, [h3(title), disp(tex), p(text, 'small')]);
+  return card('From E1 to the laws of large numbers', [
+    p(`E1 is decided by the <strong>sum of the probabilities</strong> (the Borel–Cantelli lemmas ${T}):`),
     el('div', { class: 'cols' }, [
-      el('div', { class: 'two-box' }, [h3('First lemma: the sum is finite'), disp('&\\sum_n P(A_n) < \\infty \\\\ &\\Rightarrow\\ P(A_n \\text{ infinitely often}) = 0'), p(`E1, right: ${m`\sum 1/n^2 = \pi^2/6 \approx 1.645`}. Almost every run shows finitely many ones. No independence needed.`, 'small')]),
-      el('div', { class: 'two-box' }, [h3('Second lemma: the sum is infinite'), disp('&\\sum_n P(A_n) = \\infty,\\ A_n \\text{ independent} \\\\ &\\Rightarrow\\ P(A_n \\text{ infinitely often}) = 1'), p(`E1, left: ${m`\sum 1/n = \infty`} (${expectedOnes(1, 1e5).toFixed(2)} by n = 10⁵, ${expectedOnes(1, 1e6).toFixed(2)} by 10⁶, slowly without end). Almost every run shows infinitely many ones.`, 'small')]),
+      box('The sum is finite', '&\\sum_n P(A_n) < \\infty \\\\ &\\Rightarrow\\ P(A_n \\text{ infinitely often}) = 0', `E1, right: ${m`\sum 1/n^2 = 1.645`}. Almost every run stops. No independence needed.`),
+      box('The sum is infinite (and independent)', '&\\sum_n P(A_n) = \\infty \\\\ &\\Rightarrow\\ P(A_n \\text{ infinitely often}) = 1', `E1, left: ${m`\sum 1/n = \infty`} (${expectedOnes(1, 1e5).toFixed(1)} by n = 10⁵, without end). Almost every run keeps showing ones.`),
     ]),
-    explain([
-      `<strong>First lemma.</strong> “Infinitely often” means that after every ${m`n`} some ${m`A_k`}, ${m`k \ge n`}, still happens. The probability of that is at most ${m`\sum_{k \ge n} P(A_k)`}, the tail of a convergent series, which goes to 0. ∎`,
-      `<strong>Second lemma.</strong> The probability that none of ${m`A_n, \ldots, A_M`} happens is, by independence and ${m`1 - x \le e^{-x}`}, ${m`\prod_{k=n}^{M} (1 - P(A_k)) \le \exp(-\sum_{k=n}^{M} P(A_k))`}, which goes to 0 as ${m`M \to \infty`}. So after every ${m`n`} another one comes, with probability 1. ∎`,
-      `<strong>The consequence used for the strong law.</strong> If ${m`\sum_n P(|X_n - X| > \varepsilon) < \infty`} for every ${m`\varepsilon`}, the first lemma says that for each ${m`\varepsilon = 1/j`} only finitely many ${m`n`} deviate, outside an event of probability 0; a countable union of such events still has probability 0. Hence ${m`X_n \to X`} almost surely. ∎`,
-    ], 'The proofs'),
-    p(`This is the bridge between the two modes: “in probability” needs ${m`P(A_n) \to 0`}, “almost surely” is guaranteed when the ${m`P(A_n)`} are small enough to be <em>added up</em>. It is how the strong law of large numbers is proved (${link('limits.html', 'LLN and CLT')}).`),
+    p(`The same test separates the two laws of large numbers. Both say that the mean ${m`\bar X_n`} of independent copies approaches ${m`\mu`}; they differ in the mode, because they bound ${m`P(|\bar X_n - \mu| > \varepsilon)`} differently:`),
+    el('div', { class: 'cols' }, [
+      box('Weak law: in probability', 'P(|\\bar X_n - \\mu| > \\varepsilon) \\le \\frac{\\sigma^2}{n\\,\\varepsilon^2}', `Chebyshev, from ${m`\mathbb{E}(\bar X_n - \mu)^2 = \sigma^2/n`} (so through L²). The bound goes to 0, but ${m`\sum 1/n = \infty`}: nothing follows about a whole run.`),
+      box('Strong law: almost surely', 'P(|\\bar X_n - \\mu| > \\varepsilon) \\le \\frac{C}{\\varepsilon^4\\, n^2}', `Markov on the fourth power, if ${m`\mathbb{E}X^4 < \infty`}. Now ${m`\sum 1/n^2 < \infty`}, so by the first lemma the run itself settles. (The general strong law needs only a finite mean.)`),
+    ]),
+    symbols([['\\bar X_n', 'the mean of the first n observations'], ['\\mu, \\sigma^2', 'the mean and variance of one observation'], ['\\varepsilon', 'the tolerance'], ['C', 'a constant, from the fourth moment']]),
   ]);
 }
 
-/* ---------- E2 · one time against the future ---------- */
+/* ---------- the CLT: the histogram settles, the run does not ---------- */
 
-const DEV_NS = [60, 100, 200, 400, 700, 1000, 2000];
-
-function e2Panel(inputs, redraw) {
-  const spec = { kind: 'deviationStudy', args: { seed: inputs.seed, ns: DEV_NS } };
-  const got = getRun(spec, redraw, 'deviation');
+function clt(inputs, redraw) {
+  const spec = { kind: 'cltStudy', args: { seed: inputs.seed, ns: [10, 100, 1000], R: 20000 } };
+  const got = getRun(spec, redraw, 'clt');
+  const z = singlePath({ N: 100000, seed: inputs.seed }), late = z.filter(([n]) => n > 10000).map(([, v]) => v);
+  const signed = (v) => v.toFixed(2).replace('-', '−');
+  const env = logGrid(100000, 80, 3).map((n) => [n, lilEnvelope(n)]);
   return labPanel({
-    hw: HW, id: 'E2', title: 'E2 · A large error now, or ever again?', name: `E2-seed${inputs.seed}`,
-    question: `Back to the share of heads ${m`\bar X_n`}. At time n: how likely is it to be outside ½ ± 0.05 <em>now</em>, and how likely to be outside it <em>now or at any later time</em>?`,
+    hw: HW, id: 'CLT', title: 'The central limit theorem: in distribution only', name: `CLT-seed${inputs.seed}`,
+    question: `The error of the mean shrinks like ${m`1/\sqrt n`}; magnify it by ${m`\sqrt n`}: ${m`Z_n = \sqrt n\,(\bar X_n - \mu)/\sigma`}. Its histogram approaches the normal curve. Does one run of ${m`Z_n`} settle too?`,
     steps: [
-      '4 000 simulated runs of 20 000 flips; for each, the last time it was outside the band;',
-      'orange: the share outside at time n (exact line, simulated dots) — what “in probability” is about;',
-      'teal: the share that is outside at n or at some later time — what “almost surely” is about.',
+      'top: histograms of 20 000 values of Zₙ (fair coin flips) for three n, against the standard normal curve;',
+      'bottom: ONE run of 100 000 flips: Zₙ along the way.',
     ],
     flag: updatingFlag(got), waiting: got.result ? null : pending(got, spec, redraw),
-    view: got.result ? () => {
-      const { ns, snapshot, future } = got.result;
-      const exact = Array.from({ length: 98 }, (_, q) => 60 + 20 * q).map((n) => [n, exactTailFairBits(n)]);
-      const i = ns.indexOf(100), j = ns.indexOf(400), ratio = future[j] / exactTailFairBits(400);
-      return {
-        answer: { text: `At n = 100 a run is outside the band with probability <strong>${exactTailFairBits(100).toFixed(2)}</strong>, but it will be outside now or later with probability about <strong>${future[i].toFixed(2)}</strong>. At n = 400: ${exactTailFairBits(400).toFixed(3)} against ${future[j].toFixed(3)}, ${ratio.toFixed(1)} times as much. The future is always the harder demand, yet here <strong>both go to 0</strong>: the mean converges in probability and almost surely.` },
-        body: [
-          plot({ x: { min: 60, max: 2000, log: true, title: 'n', ticks: [100, 200, 500, 1000, 2000] }, y: { min: 0, max: 0.95, title: 'probability', ticks: [0, 0.25, 0.5, 0.75] }, width: 620, height: 250, layers: [
-            { type: 'line', points: exact, color: B, label: 'outside now (exact)' }, { type: 'points', points: ns.map((n, q) => [n, snapshot[q]]), color: B, label: 'outside now (simulated)' },
-            { type: 'line', points: ns.map((n, q) => [n, future[q]]), color: A, label: 'now or later' }, { type: 'points', points: ns.map((n, q) => [n, future[q]]), color: A, hover: false },
-          ], label: 'the probability of being outside the band at time n, and at n or any later time, against n' }),
-          legend([['line', B, 'outside at time n (exact)'], ['dot', B, 'outside at time n (simulated)'], ['line', A, 'outside at n or later, up to 20 000 (simulated)']]),
-        ],
-        rows: ns.map((n, q) => ({ n, outsideNowExact: exactTailFairBits(n), outsideNowSimulated: snapshot[q], outsideNowOrLater: future[q] })),
-        summary: { seed: inputs.seed, ns, snapshot: Array.from(snapshot), future: Array.from(future) },
-      };
-    } : null,
-    why: `${m`\bar X_n \to \tfrac{1}{2}`} almost surely exactly when the teal curve goes to 0 for every band width ${T}: almost sure convergence is in probability convergence of the <em>worst error still to come</em>.`,
-    notes: ['The simulation stops at n = 20 000, so the teal curve is a lower bound of the probability over the whole future; what is missed is tiny, since by then deviations of 0.05 are 14 standard deviations away. “Outside” is decided in integers (|20 S − 10 n| > n), never by comparing decimals. The exact line is drawn at the multiples of 20: between them the probability jumps up and down a little, because the band edges move across whole numbers of heads.'],
+    view: got.result ? () => ({
+      answer: { text: `The histograms settle on the bell curve: <strong>convergence in distribution</strong>. The run does not: between n = 10 000 and 100 000 alone it went from <strong>${signed(Math.min(...late))}</strong> to <strong>${signed(Math.max(...late))}</strong>. The CLT speaks about many samples, never about where one is going.` },
+      body: [
+        el('div', { class: 'cols three' }, got.result.map(({ n, bars }) => el('div', {}, [
+          h3(`n = ${nice(n)}`),
+          plot({ x: { min: -4, max: 4, title: 'Zₙ' }, y: { min: 0, max: 0.48, title: 'density', ticks: [0, 0.2, 0.4] }, width: 300, height: 190, layers: [
+            { type: 'bars', bars, color: A, label: 'simulated' }, { type: 'line', points: curve(normPdf, -4, 4), color: B, label: 'N(0, 1)' },
+          ], label: `histogram of 20000 values of Z_n at n = ${n} with the standard normal density` }),
+        ]))),
+        h3('One run of 100 000 flips'),
+        plot({ x: { min: 1, max: 100000, log: true, title: 'n' }, y: { min: -3.5, max: 3.5, title: 'Zₙ' }, width: 620, height: 210, layers: [
+          { type: 'line', points: env, color: MUTED, thin: true, hover: false }, { type: 'line', points: env.map(([n, v]) => [n, -v]), color: MUTED, thin: true, hover: false }, { type: 'hline', at: 0, dash: true, color: MUTED }, { type: 'line', points: z, color: B, label: 'Zₙ' },
+        ], label: 'the normalised error of one run, oscillating without a limit' }),
+        legend([['bar', A, '20 000 simulated values'], ['line', B, 'normal curve / one run'], ['line', MUTED, '±√(2 ln ln n), reached again and again']]),
+        p(`Why no run settles ${T}: ${m`Z_{2n} = (Z_n + Z'_n)/\sqrt 2`}, with ${m`Z'_n`} the second half, independent of the first. So ${m`\operatorname{Var}(Z_{2n} - Z_n) = 2 - \sqrt 2 \approx 0.586`} for every n: the gap never closes.`),
+      ],
+      summary: { seed: inputs.seed, lateMin: Math.min(...late), lateMax: Math.max(...late) },
+    }) : null,
+    why: 'this is why the same 1.96 serves for means of anything with a finite variance, and why “approximately normal” is a statement about samples in general.',
   });
 }
 
-/* ---------- E3 · the runs, the mean, the shape ---------- */
+/* ---------- which result uses which mode ---------- */
 
-function e3Panel(inputs) {
-  const st = momentStudy({ ns: logGrid(1000, 40), R: 20000, seed: inputs.seed });
-  const g = stream(inputs.seed, ID.flip), xs = Float64Array.from({ length: 4000 }, () => normal(g));
-  const last = st.ns.length - 1;
-  const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length;
-  const bars = densityBars(xs, -4, 4, 32).bars, flipped = densityBars(xs.map((x) => -x), -4, 4, 32).bars;
-  const both = plot({ x: { min: -4, max: 4, title: 'value' }, y: { min: 0, max: 0.5, title: 'density', ticks: [0, 0.2, 0.4] }, width: 420, height: 230, label: 'the histograms of X and of minus X, with the N(0, 1) density: they agree', layers: [
-    { type: 'bars', bars, color: A, hover: false }, { type: 'step', points: flipped.map(([x0, , h]) => [x0, h]), color: B, hover: false }, { type: 'line', points: curve(normPdf, -4, 4), color: INK, thin: true, label: 'N(0, 1)' },
-  ] });
-  return labPanel({
-    hw: HW, id: 'E3', title: 'E3 · The runs, the mean and the shape tell different stories', name: `E3-seed${inputs.seed}`,
-    question: 'Two sequences where one mode holds and another fails. First, every run goes to 0 and the average does not. Then, the histogram does not change at all and the variables never approach each other.',
-    steps: [
-      `left, C3: ${m`X_n = n`} if ${m`U < 1/n`}, else 0, with one ${m`U`} per run. Teal: the share of runs already at 0 for good. Dots: the average of ${m`X_n`} over the same 20 000 runs at every n;`,
-      `right, C4: ${m`X`} is normal and ${m`X_n = -X`}. The two histograms (bars and outline) agree; the table compares the variables run by run.`,
-    ],
-    view: () => ({
-      answer: { text: `C3: at n = 1 000, <strong>${pct(st.shareZero[last], 2)}</strong> of the runs are already 0 for good, yet the average is ${st.meanX[last].toFixed(2)} (exactly 1 for every n): the few runs left carry it, so C3 converges almost surely but not in L². C4: same histogram forever, but <strong>the average of |X_n − X| is ${mean(Array.from(xs, (x) => 2 * Math.abs(x))).toFixed(2)}</strong> at every n: it converges in distribution only.` },
-      body: [
-        el('div', { class: 'cols' }, [
-          el('div', {}, [
-            ...section(1, 'C3: almost surely, not in L²').filter(Boolean),
-            plot({ x: { min: 1, max: 1000, log: true, title: 'n' }, y: { min: 0, max: 2.5, title: 'share of runs · average' }, width: 420, height: 230, layers: [
-              { type: 'line', points: [[1, 1], [1000, 1]], color: B, dash: true, label: 'exact mean', hover: false },
-              { type: 'points', points: Array.from(st.ns, (n, i) => [n, st.meanX[i]]), color: B, r: 3, label: 'average of Xₙ' },
-              { type: 'line', points: Array.from(st.ns, (n, i) => [n, st.shareZero[i]]), color: A, label: 'share of runs at 0' },
-            ], label: 'C3: the share of runs at zero rises to one while the average stays at one' }),
-            legend([['line', A, 'share of runs at 0 for good'], ['dot', B, 'simulated average of Xₙ'], ['dash', B, 'exact average, 1']]),
-            p(`The squared average is worse: ${m`\mathbb{E}X_n^2 = n^2 \cdot \frac{1}{n} = n`}, growing without bound.`, 'small muted'),
-          ]),
-          el('div', {}, [
-            ...section(2, 'C4: in distribution, not in probability').filter(Boolean),
-            both, legend([['bar', A, 'X'], ['line', B, 'Xₙ = −X, the same for every n'], ['line', INK, 'N(0, 1) density']]),
-            dataTable(['run', 'X', 'Xₙ', '|Xₙ − X|'], Array.from(xs.slice(0, 4), (x, i) => [String(i + 1), x.toFixed(2), (-x).toFixed(2), (2 * Math.abs(x)).toFixed(2)])),
-          ]),
-        ]),
-      ],
-      summary: { seed: inputs.seed, shareAtZero1000: st.shareZero[last], meanX1000: st.meanX[last], exactMeanX2At1000: 1000, meanAbsDifferenceC4: mean(Array.from(xs, (x) => 2 * Math.abs(x))) },
-    }),
-    why: 'a histogram that looks right, or an average that behaves, says nothing about the run you are actually living in: the mode of convergence says which guarantee you have.',
-    notes: [`The dots of C3 scatter more and more around 1: for large n only about ${m`20\,000/n`} runs are non-zero, each worth n, so a few runs decide the average. That noise is C3’s point, not a fault of the simulation.`],
-  });
+function roles() {
+  const c = (html) => el('span', { html });
+  return card('Which result uses which mode', [
+    dataTable(['result', 'statement', 'mode', 'why that mode'], [
+      [c(`weak law ${T}`), c(m`\bar X_n \to \mu`), 'in probability (via L²)', 'one inequality from the variance'],
+      [c(`strong law ${T}`), c(m`\bar X_n \to \mu`), 'almost surely', 'about each run; bounds that can be summed'],
+      [c(`CLT ${T}`), c(m`\sqrt n\,(\bar X_n - \mu)/\sigma \to N(0, 1)`), 'in distribution only', 'no run of the magnified error settles'],
+      ['consistency of an estimator', c(m`\hat\theta_n \to \theta`), 'in probability or a.s.', 'a law of large numbers'],
+      ['intervals and tests (Slutsky)', c(m`\hat p \pm 1.96\sqrt{\hat p(1 - \hat p)/n}`), 'in distribution + in probability', 'the CLT for the shape, the LLN for the estimated σ'],
+      [c(`posterior concentration ${T}`), 'the posterior piles up on the truth', 'almost surely', c(`the strong law drives the observed rate (${link('updating.html', 'Prior → posterior')})`)],
+    ], 'words prose wrap'),
+    p('Read it as a ladder: a law of large numbers says an estimate is <strong>right in the end</strong>; the CLT says <strong>how far off</strong> it is now; almost sure convergence says that <strong>your own run</strong> will get there.'),
+  ]);
 }
 
 startPage({
@@ -371,17 +336,17 @@ startPage({
     const redraw = () => api.draw();
     return [
       abstract({
-        question: 'What can it mean that a sequence of random quantities converges, and how do the four meanings differ?',
+        question: 'What are the four modes of convergence, how do they differ, and which one does each limit theorem use?',
         findings: [
-          '<strong>Almost surely</strong> is about the whole future of a run; <strong>in probability</strong> about one time; <strong>in L²</strong> about the average squared error; <strong>in distribution</strong> about the histogram alone.',
-          'Almost surely and L² each imply in probability, which implies in distribution. <strong>No other arrow holds</strong>, and each missing one has a counterexample here.',
-          'For independent events, whether the runs settle is decided by a <strong>sum</strong>: with probabilities 1/n every run keeps showing ones (the sum diverges), with 1/n² every run stops (it is 1.645).',
-          'For the mean of fair coins, at n = 100 an error above 0.05 has probability 0.27 at that time and about 0.59 at that time or later: the two questions differ, and both answers go to 0.',
+          '<strong>Almost surely</strong>: the whole future of a run; <strong>in probability</strong>: one time at a time; <strong>in L²</strong>: the average squared error; <strong>in distribution</strong>: only the histogram.',
+          'Almost surely and L² each imply in probability, which implies in distribution; <strong>no other arrow holds</strong>.',
+          'With probabilities 1/n every run keeps showing ones; with 1/n² every run stops: <strong>the sum of the probabilities decides</strong>, and the same test separates the weak law (in probability) from the strong law (almost surely).',
+          '<strong>The CLT holds in distribution only</strong>: the histogram of the magnified error settles, one run of it never does.',
         ],
-        sections: [['ways', 'One bundle, four ways of looking'], ['definitions', 'The four definitions'], ['implications', 'Which implies which'], ['E1', 'E1 · does a run ever stop?'], ['bc', 'Borel–Cantelli'], ['E2', 'E2 · now or ever again'], ['E3', 'E3 · runs, mean, shape']],
+        sections: [['ways', 'One bundle, four ways of looking'], ['definitions', 'The four definitions'], ['implications', 'Which implies which'], ['E1', 'E1 · does a run ever stop?'], ['laws', 'The laws of large numbers'], ['CLT', 'The central limit theorem'], ['roles', 'Which result uses which mode']],
       }),
       anchor('ways', fourWays(inputs.seed)), anchor('definitions', definitions()), anchor('implications', implications()),
-      anchor('E1', e1Panel(inputs, page, redraw)), anchor('bc', borelCantelli()), anchor('E2', e2Panel(inputs, redraw)), anchor('E3', e3Panel(inputs)),
+      anchor('E1', e1Panel(inputs, page, redraw)), anchor('laws', laws()), anchor('CLT', clt(inputs, redraw)), anchor('roles', roles()),
     ];
   },
 });

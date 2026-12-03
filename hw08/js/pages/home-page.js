@@ -22,12 +22,10 @@ function exercise() {
     ]),
     el('h3', { class: 'panel-title', text: 'Where each part is answered' }),
     dataTable(['question', 'page'], [
-      ['the four modes, and what separates them', el('span', { html: link('convergence.html', 'Convergence') })],
-      ['their role in the LLN, the CLT and other results', el('span', { html: link('limits.html', 'LLN and CLT') })],
+      ['the four modes, their roles in the LLN, the CLT and other results', el('span', { html: link('convergence.html', 'Convergence') })],
       ['why √n, and what independence has to do with it', el('span', { html: link('root-n.html', 'Why √n') })],
       ['conditional probability and Bayes’ theorem', el('span', { html: link('conditional.html', 'Conditional probability') })],
-      ['prior, likelihood, posterior, and updating', el('span', { html: link('updating.html', 'Bayesian updating') })],
-      ['examples, advantages, limits, influence of the prior', el('span', { html: link('priors.html', 'Priors and conclusions') })],
+      ['prior, likelihood, posterior; updating; examples, advantages, limits, influence', el('span', { html: link('updating.html', 'Prior → posterior') })],
       ['the same ideas in nature', el('span', { html: link('nature.html', 'Nature') })],
     ], 'words prose wrap'),
   ]);
@@ -78,10 +76,9 @@ startPage({
     abstract({
       question: 'In what senses can random quantities converge, why does √n keep appearing when they do, and how does Bayes’ theorem turn evidence into knowledge?',
       findings: [
-        '<strong>Four modes</strong>: almost sure convergence controls the whole future of a run, in probability only one time at a time, L² the average squared error, in distribution only the shape. Independent Bernoulli(1/n) trials converge to 0 in probability and in L², yet every run keeps showing ones: about 12 expected by n = 100 000, and never a last one.',
-        '<strong>√n</strong>: variances of uncorrelated terms add, so the error of a mean shrinks like 1/√n and halving it costs four times the data. 1000 observations with correlation 0.9 between neighbours are worth only about 53 independent ones; averaging Cauchy values gains nothing.',
-        '<strong>Bayes</strong>: the posterior is proportional to likelihood × prior. The same 7 successes in 20 give a mean of 0.36, 0.23 or 0.14 under three priors; after 2000 trials at the same rate they agree within 0.012.',
-        '<strong>Where they disagree</strong>: with a million flips a p-value of 0.01 rejects a fair coin while its posterior probability is 0.97 (Lindley’s paradox).',
+        '<strong>Four modes</strong>: almost surely (each run), in probability (each time), in L² (the average squared error), in distribution (the shape). Independent trials with probability 1/n converge in probability, yet every run keeps showing ones.',
+        '<strong>√n</strong>: variances of uncorrelated errors add, so a mean’s error shrinks like 1/√n; half the error costs four times the data. With correlation 0.9, 1 000 observations are worth about 53.',
+        '<strong>Bayes</strong>: the posterior is proportional to likelihood × prior. The same 7 successes in 20 give a mean of 0.36 or 0.14 depending on the prior; after 2 000 trials the priors agree within 0.012.',
       ],
       scope: 'homework',
       sections: [['exercise', 'The exercise'], ['overview', 'The whole homework in two pictures'], ['pages', 'The pages']],

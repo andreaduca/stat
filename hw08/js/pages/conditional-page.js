@@ -3,7 +3,7 @@
    by the Bayesian; B1 alerts that multiply the odds. [[Conditional probability]], [[Bayes theorem and base rates]],
    [[Bayesian updating - prior, likelihood, posterior]] Lemma 4, note 03 §1. */
 
-import { el, explain, field, pageLink } from '../../../assets/js/ui/dom.js';
+import { el, field, pageLink } from '../../../assets/js/ui/dom.js';
 import { startPage } from '../../../assets/js/ui/page.js';
 import { labPanel, section, table as dataTable } from '../../../assets/js/ui/lab.js';
 import { plot } from '../../../assets/js/ui/plot.js';
@@ -78,10 +78,6 @@ function restricting() {
       el('div', { class: 'two-box' }, [h3('The direction matters'), p(`Flagged, given phishing: 90/100 = 0.90. Phishing, given flagged: 90/150 = 0.60. Same two events, opposite question: swapping them is the most common error about probability.`, 'small')]),
       el('div', { class: 'two-box' }, [h3('When nothing changes'), p(`If ${m`P(A \mid B) = P(A)`} the events are independent: learning B says nothing about A. Here ${m`0.6 \ne 0.1`}: being flagged multiplies the probability of phishing by 6.`, 'small')]),
     ]),
-    explain([
-      `The proof that ${m`P(\cdot \mid B)`} is a probability: it is non-negative, ${m`P(\Omega \mid B) = P(B)/P(B) = 1`}, and for disjoint events${M`P(\cup A_k \mid B) &= P(\cup (A_k \cap B))/P(B) \\ &= \sum P(A_k \mid B)`}because ${m`P`} is countably additive. ∎`,
-      `<strong>With densities.</strong> For continuous quantities the same idea gives ${m`f(x \mid y) = f(x, y)/f_Y(y)`}. Here the event ${m`Y = y`} has probability 0, so this is a definition through densities, and it depends on how the event is approached (the Borel–Kolmogorov paradox ${S}): the direction of the limit must be fixed in advance.`,
-    ], 'Why it is a probability, and the case of densities'),
   ]);
 }
 
@@ -162,8 +158,7 @@ function twoReadings() {
       ['the result says', '“this procedure covers θ in 95 % of repetitions”', '“θ is in this interval with probability 95 %, given the data and the prior”'],
       ['it needs', 'a sampling plan', 'a prior distribution'],
     ], 'words prose wrap'),
-    p(`To turn the right picture into a distribution over θ, multiply it by a prior and normalise: that is ${link('updating.html', 'Bayesian updating')}. It is legitimate mathematics in either school, since Bayes’ theorem is a theorem; what is disputed is whether θ may be given a distribution at all.`),
-    explain([`Why the area is ${m`1/(n+1)`} ${T}: ${M`\int_0^1 \theta^k (1 - \theta)^{n-k}\, d\theta = \frac{k!\,(n - k)!}{(n + 1)!}`}so multiplying by ${m`\frac{n!}{k!\,(n-k)!}`} leaves ${m`1/(n + 1)`}. It does not depend on k: a data set with a tall likelihood is not “more probable” than one with a low one.`], 'Why the area is 1/(n + 1)'),
+    p(`To turn the right picture into a distribution over θ, multiply it by a prior and normalise: that is ${link('updating.html', 'Prior → posterior')}. It is legitimate mathematics in either school, since Bayes’ theorem is a theorem; what is disputed is whether θ may be given a distribution at all.`),
   ]);
 }
 
@@ -230,7 +225,7 @@ function b1(page) {
       summary: { pi, s, t, alerts: k, likelihoodRatio: one.lr, afterOne: one.ppv, afterAll: after[k].ppv, repeatLR: rep, dependentAfterTwo: depP },
     }),
     why: `the same arithmetic as ${'<a href="../hw07/causality.html">HW7’s base-rate card</a>'}, now with more evidence: log-odds add, so evidence accumulates like the length of a path (Turing’s “weight of evidence” ${S}).`,
-    notes: [`The proof: write Bayes’ theorem for ${m`H_1`} and for ${m`H_0`} and divide: the denominator ${m`P(x)`} is the same and cancels. For several pieces of evidence independent given the hypothesis, the joint likelihood is the product, so the ratios multiply. ∎ If the prior is 0 or 1 no evidence changes it (Cromwell’s rule, ${link('priors.html', 'Priors and conclusions')}).`],
+    notes: [`The proof: write Bayes’ theorem for ${m`H_1`} and for ${m`H_0`} and divide: the denominator ${m`P(x)`} is the same and cancels. For several pieces of evidence independent given the hypothesis, the joint likelihood is the product, so the ratios multiply. ∎ If the prior is 0 or 1 no evidence changes it (Cromwell’s rule, ${link('updating.html#examples', 'Prior, likelihood, posterior')}).`],
   });
 }
 

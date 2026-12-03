@@ -1,7 +1,6 @@
 /* root-n-page.js — why √n. Errors as vectors (Pythagoras, the spiral of roots); variances add, and only √n keeps the
-   sum on a fixed scale; R1 what independence adds to mere uncorrelatedness; E4 the spread of a mean for independent,
-   correlated and Cauchy data, with the effective sample size; E5 the √n of inference: intervals, tests, sample sizes,
-   and the frequentist and the Bayesian uncertainty merging. [[02 Why root n]], [[Effective sample size under
+   sum on a fixed scale; what independence adds; E4 the spread of a mean for independent, correlated and Cauchy data,
+   with the effective sample size; E5 the √n of inference: intervals, tests, sample sizes, posteriors. [[02 Why root n]], [[Effective sample size under
    correlation]]. */
 
 import { el, field, pageLink } from '../../../assets/js/ui/dom.js';
@@ -9,15 +8,15 @@ import { startPage } from '../../../assets/js/ui/page.js';
 import { labPanel, section, table as dataTable } from '../../../assets/js/ui/lab.js';
 import { plot } from '../../../assets/js/ui/plot.js';
 import { m, M, svgTex } from '../../../assets/js/ui/math.js';
-import { nice, pct } from '../../../assets/js/ui/format.js';
+import { nice } from '../../../assets/js/ui/format.js';
 import { show, onCommit, numberOr } from '../../../assets/js/ui/dock.js';
-import { normPdf } from '../../../assets/js/core/numeric.js';
+
 import { logGrid } from '../core/convergence.js';
-import { scaledVariance, sumOfTwo, halfWidth, ar1VarMean, nEff, nEffApprox, sharedScaleMeans, sharedScalePdf, sharedScaleCoverage } from '../core/rootn.js';
+import { scaledVariance, sumOfTwo, halfWidth, ar1VarMean, nEff, nEffApprox } from '../core/rootn.js';
 import { betaSd, waldSe, normalPosterior } from '../core/bayes.js';
-import { stream, ID } from '../core/experiments.js';
+
 import { readInputs, dock, rejected } from './inputs.js';
-import { legend, symbols, evidenceHtml, abstract, anchor, curve, densityBars, getRun, pending, updatingFlag, card, p, h3, MUTED, INK } from './widgets.js';
+import { legend, symbols, evidenceHtml, abstract, anchor, curve, getRun, pending, updatingFlag, card, p, h3, MUTED } from './widgets.js';
 import { hw08Shell, PAGES, STICKY, MEMORY } from './shell.js';
 
 const HW = 'hw08', A = 'var(--s1)', B = 'var(--s2)', C = 'var(--c-third)';
@@ -108,7 +107,7 @@ function pythagoras() {
         symbols([['S_n', `the sum ${m`X_1 + \cdots + X_n`}`], ['\\bar X_n', `the mean, ${m`S_n/n`}`], ['\\sigma', 'the SD of one error']]),
       ]),
     ]),
-    p(`<strong>What was used?</strong> Only that the errors have a finite variance and are uncorrelated, two by two. Independence guarantees the second, but is more than needed ${T} (R1 below shows what it adds).`),
+    p(`<strong>What was used?</strong> Only that the errors have a finite variance and are uncorrelated, two by two. Independence guarantees the second, but is more than needed ${T} (the next card says what it adds).`),
   ]);
 }
 
@@ -121,7 +120,7 @@ function scaling() {
       el('div', {}, [
         p(`Divide the sum by ${m`n^\alpha`} and look at its variance:`),
         disp('\\operatorname{Var}\\left(\\frac{S_n - n\\mu}{n^\\alpha}\\right) = \\frac{n\\sigma^2}{n^{2\\alpha}} = \\sigma^2\\, n^{1 - 2\\alpha}'),
-        p(`With ${m`\alpha = 1`} it is the mean, whose variance vanishes (the law of large numbers: no shape left to see). With ${m`\alpha < \tfrac{1}{2}`} it explodes. Only ${m`\alpha = \tfrac{1}{2}`} keeps a fixed size, ${m`\sigma^2`}, for every ${m`n`}: that is where a limiting shape can appear, and it is why the CLT is written with ${m`\sqrt n\,(\bar X_n - \mu)`} (${link('limits.html', 'LLN and CLT')}).`),
+        p(`With ${m`\alpha = 1`} it is the mean, whose variance vanishes (the law of large numbers: no shape left to see). With ${m`\alpha < \tfrac{1}{2}`} it explodes. Only ${m`\alpha = \tfrac{1}{2}`} keeps a fixed size, ${m`\sigma^2`}, for every ${m`n`}: that is where a limiting shape can appear, and it is why the CLT is written with ${m`\sqrt n\,(\bar X_n - \mu)`} (${link('convergence.html', 'Convergence')}).`),
       ]),
       el('div', {}, [
         plot({ x: { min: 1, max: 10000, log: true, title: 'n' }, y: { min: 1e-4, max: 1000, log: true, title: 'variance of the sum divided by nᵅ', ticks: [1e-4, 0.01, 1, 100] }, width: 420, height: 240,
@@ -130,36 +129,9 @@ function scaling() {
         legend(alphas.map(([a, c]) => ['line', c, a === 0.5 ? 'α = ½: stays' : a === 1 ? 'α = 1 (the mean): vanishes' : a < 0.5 ? `α = ${a}: explodes` : `α = ${a}: vanishes`])),
       ]),
     ]),
+    h3('What independence adds'),
+    p(`The size ${m`\sigma/\sqrt n`} needs only <strong>uncorrelated</strong> errors with a finite variance. The <strong>shape</strong>, the normal curve behind every “± 1.96”, needs more: independence, or something close to it. If one random instrument scales a whole sample (precise or bad, chosen once), the errors are still uncorrelated and ${m`\sigma/\sqrt n`} is still exact, but the mean is a mixture of two normals for every n, and a “95 %” interval covers 91.9 % ${T}.`),
   ]);
-}
-
-/* ---------- R1 · what independence adds ---------- */
-
-function r1(inputs) {
-  const R = 8000, n = 50, v = sharedScaleMeans({ n, R, rng: stream(inputs.seed, ID.shared) });
-  const sd = Math.sqrt(v.reduce((s, x) => s + x * x, 0) / R), inside = v.filter((x) => Math.abs(x) <= 1.959964).length / R;
-  return labPanel({
-    hw: HW, id: 'R1', title: 'R1 · Uncorrelated is enough for √n; the bell curve needs more', name: `R1-seed${inputs.seed}`,
-    question: `Each sample is taken with a random instrument: half the time a precise one (error scale 0.2), half the time a bad one (1.4), the same for all ${n} observations of the sample. The errors are <strong>uncorrelated</strong> and have variance 1. Does √n still hold? Does the CLT?`,
-    steps: [
-      `${nice(R)} samples of ${n}: ${m`X_i = W \varepsilon_i`}, with normal ${m`\varepsilon_i`} and one scale ${m`W`} per sample. ${m`\operatorname{Cov}(X_i, X_j) = \mathbb{E}[W^2]\,\mathbb{E}[\varepsilon_i]\,\mathbb{E}[\varepsilon_j] = 0`};`,
-      `bars: the histogram of ${m`\sqrt n\,\bar X_n`}; teal line: its exact law; dashed: the N(0, 1) that the CLT would give.`,
-    ],
-    view: () => ({
-      answer: { text: `√n holds: the SD of ${m`\sqrt n\,\bar X_n`} is <strong>${sd.toFixed(2)}</strong> (exactly 1, at every n). The CLT fails: the histogram is <strong>not a bell curve</strong>, however large n is, and the interval “± 1.96 standard errors” covers ${pct(inside, 1)} of the samples (exactly ${pct(sharedScaleCoverage(), 1)}) instead of 95 %.` },
-      body: [
-        plot({ x: { min: -4.5, max: 4.5, title: '√n · mean' }, y: { min: 0, max: 1.2, title: 'density', ticks: [0, 0.25, 0.5, 0.75, 1] }, width: 620, height: 230, layers: [
-          { type: 'bars', bars: densityBars(v, -4.5, 4.5, 45).bars, color: MUTED, hover: false },
-          { type: 'line', points: curve(sharedScalePdf, -4.5, 4.5, 300), color: A, label: 'exact law' },
-          { type: 'line', points: curve(normPdf, -4.5, 4.5), color: B, dash: true, label: 'N(0, 1)' },
-        ], label: 'the histogram of root n times the mean for a shared random scale: a tall narrow peak with wide shoulders, unlike the normal curve' }),
-        legend([['bar', MUTED, 'simulated'], ['line', A, 'exact law: half N(0, 0.2²), half N(0, 1.4²)'], ['dash', B, 'N(0, 1), what the CLT would give']]),
-      ],
-      summary: { seed: inputs.seed, n, R, sd, coverage: inside, exactCoverage: sharedScaleCoverage() },
-    }),
-    why: 'two different jobs. Additivity of variance (uncorrelated) gives the size of the error, σ/√n. Independence, or something close to it, gives its shape, and so the 1.96.',
-    notes: ['The observations are dependent through the shared scale: a large first error says the instrument is the bad one, so the second is probably large too, in either direction. Their correlation is 0 because the sign of one says nothing about the sign of the other. A real case: one faulty sensor, one analyst, one batch, shared by a whole sample.'],
-  });
 }
 
 /* ---------- E4 · independent, correlated, Cauchy ---------- */
@@ -205,11 +177,7 @@ function e4(inputs, page, redraw) {
       };
     } : null,
     why: `a reported error bar σ/√n assumes independence. With positive correlation it is too small by the factor in the last column: the data look more precise than they are (${'<a href="../hw07/theory.html">HW7, “the error bars lie”</a>'}).`,
-    notes: [
-      `The rate itself changes when correlations die out too slowly: if ${m`\rho_k \approx c\,k^{2H - 2}`} with ${m`\tfrac{1}{2} < H < 1`}, the error of the mean shrinks like ${m`n^{H - 1}`}, slower than ${m`1/\sqrt n`} ${S} (long-range dependence, Hurst exponent H).`,
-      `Heavy tails change it too: in the domain of an ${m`\alpha`}-stable law with ${m`\alpha < 2`} the sum grows like ${m`n^{1/\alpha}`} instead of ${m`\sqrt n`} ${S}. Cauchy is ${m`\alpha = 1`}: the sum grows like n, so the mean does not improve. Its mean is again standard Cauchy for every n ${T}, because its characteristic function is ${m`e^{-|t|}`} and ${m`(e^{-|t|/n})^n = e^{-|t|}`}.`,
-      'With negative ρ neighbouring errors cancel, so n observations are worth more than n independent ones.',
-    ],
+    notes: [`Heavy tails change the rate: the mean of Cauchy values is again standard Cauchy for every n ${T}, so averaging does not help; long-range correlation makes the error shrink like ${m`n^{H-1}`}, slower than ${m`1/\sqrt n`} ${S}.`],
   });
 }
 
@@ -225,12 +193,12 @@ function e5() {
     question: 'Where does the √n of the previous cards reappear when we estimate, test, plan an experiment, or update a belief?',
     steps: [
       'left: the half-width of a 95 % interval for a mean (σ = 40) against n; the two marked points are n and 4n;',
-      'right: the uncertainty about a proportion observed at 0.35: the frequentist standard error against the SD of the Bayesian posterior, for a weak and a strong prior.',
+      'table: the same √n in a test, a sample-size plan and a Bayesian posterior.',
     ],
     view: () => ({
-      answer: { text: `<strong>Four times the data, half the error</strong>: ± ${halfWidth(n1, sigma).toFixed(2)} at n = ${n1}, ± ${halfWidth(n2, sigma).toFixed(2)} at n = ${n2}. The frequentist error and the posterior SD become the same number: at n = 2 000 they are ${waldSe(p0, 2000).toFixed(5)} and ${betaSd(1, 1, kOf(2000), 2000).toFixed(5)}.` },
+      answer: { text: `<strong>Four times the data, half the error</strong>: ± ${halfWidth(n1, sigma).toFixed(2)} at n = ${n1}, ± ${halfWidth(n2, sigma).toFixed(2)} at n = ${n2}. With much data the Bayesian posterior has the same √n: for a rate observed at 0.35 in 2 000 trials, posterior SD ${betaSd(1, 1, kOf(2000), 2000).toFixed(4)}, frequentist standard error ${waldSe(p0, 2000).toFixed(4)}.` },
       body: [
-        el('div', { class: 'cols' }, [
+        el('div', {}, [
           el('div', {}, [
             ...section(1, 'An interval: 4× the data for 2× the precision').filter(Boolean),
             plot({ x: { min: 0, max: 1000, title: 'n' }, y: { min: 0, max: 18, title: 'half-width of the 95 % interval' }, width: 420, height: 230, layers: [
@@ -239,17 +207,8 @@ function e5() {
             ], label: 'the half-width of a 95 percent interval against n: 7.84 at 100, 3.92 at 400' }),
             legend([['line', A, '1.96 σ/√n'], ['dot', B, `n = ${n1} and n = ${n2}`]]),
           ]),
-          el('div', {}, [
-            ...section(2, 'Two uncertainties that become one').filter(Boolean),
-            plot({ x: { min: 20, max: 10000, log: true, title: 'n' }, y: { min: 0.003, max: 0.2, log: true, title: 'uncertainty' }, width: 420, height: 230, layers: [
-              { type: 'line', points: grid.map((n) => [n, waldSe(p0, n)]), color: MUTED, label: 'standard error' },
-              { type: 'line', points: grid.map((n) => [n, betaSd(1, 1, kOf(n), n)]), color: A, dash: true, label: 'posterior SD, uniform prior' },
-              { type: 'line', points: grid.map((n) => [n, betaSd(10, 90, kOf(n), n)]), color: B, label: 'posterior SD, strong prior' },
-            ], label: 'the standard error and the posterior standard deviations against n merge as n grows' }),
-            legend([['line', MUTED, 'frequentist standard error'], ['dash', A, 'posterior SD, uniform prior'], ['line', B, 'posterior SD, strong prior Beta(10, 90)']]),
-          ]),
         ]),
-        ...section(3, 'Where √n appears', `In numbers: σ = ${sigma}, n = ${n1}, observed mean 150.`).filter(Boolean),
+        ...section(2, 'Where √n appears', `In numbers: σ = ${sigma}, n = ${n1}, observed mean 150.`).filter(Boolean),
         dataTable(['tool', 'formula', `n = ${n1}`, `n = ${n2}`], [
           ['standard error', cell(m`\sigma/\sqrt n`), (sigma / Math.sqrt(n1)).toFixed(2), (sigma / Math.sqrt(n2)).toFixed(2)],
           ['95 % interval', cell(m`\bar x \pm 1.96\,\sigma/\sqrt n`), `± ${halfWidth(n1, sigma).toFixed(2)}`, `± ${halfWidth(n2, sigma).toFixed(2)}`],
@@ -261,7 +220,6 @@ function e5() {
       summary: { halfWidth: { [n1]: halfWidth(n1, sigma), [n2]: halfWidth(n2, sigma) }, se2000: waldSe(p0, 2000), posteriorSd2000: betaSd(1, 1, kOf(2000), 2000) },
     }),
     why: 'the price of precision is quadratic: one more correct digit costs a hundred times more data. Better measurements (a smaller σ) or a better design usually beat a larger sample.',
-    notes: [`The strong prior Beta(10, 90), worth 100 trials with mean 0.1, disagrees with the data (0.35). Its posterior starts narrow, and stays narrow while it is still moving: between n = 20 and n = 50 its SD does not shrink at all (0.0317 and 0.0317). A small SD is not the same as being close to the truth.`],
   });
 }
 
@@ -281,13 +239,13 @@ startPage({
         question: 'Why does √n appear in so many theorems, what has independence to do with it, and when does it fail?',
         findings: [
           '<strong>Variances add, standard deviations do not</strong>: uncorrelated errors are perpendicular, so n of them of size σ have a sum of size σ√n, and their mean has error σ/√n (Pythagoras).',
-          '<strong>Uncorrelated is enough for the size, independence for the shape</strong>: with a shared random scale the √n is exact and the CLT fails, and a nominal 95 % interval covers 91.9 %.',
+          '<strong>Uncorrelated is enough for the size, independence for the shape</strong> of the error: without it the √n can hold and the normal curve fail.',
           '<strong>Correlation keeps the rate and costs data</strong>: at ρ = 0.9, 1 000 observations are worth 53. <strong>Cauchy data gain nothing</strong> from averaging.',
           '<strong>In inference</strong> √n is in every interval, test and posterior: half the error costs four times the data.',
         ],
-        sections: [['pythagoras', 'Pythagoras for random errors'], ['scaling', 'Why exactly √n'], ['R1', 'R1 · uncorrelated or independent'], ['E4', 'E4 · correlation and heavy tails'], ['E5', 'E5 · √n in inference']],
+        sections: [['pythagoras', 'Pythagoras for random errors'], ['scaling', 'Why exactly √n'], ['E4', 'E4 · correlation and heavy tails'], ['E5', 'E5 · √n in inference']],
       }),
-      anchor('pythagoras', pythagoras()), anchor('scaling', scaling()), anchor('R1', r1(inputs)), anchor('E4', e4(inputs, page, redraw)), anchor('E5', e5()),
+      anchor('pythagoras', pythagoras()), anchor('scaling', scaling()), anchor('E4', e4(inputs, page, redraw)), anchor('E5', e5()),
     ];
   },
 });

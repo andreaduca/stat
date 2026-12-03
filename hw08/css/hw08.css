@@ -27,15 +27,10 @@ svg.impl .arrow:focus-visible .hit { stroke: color-mix(in srgb, var(--accent) 34
 /* convergence and limits: two statements side by side, the status line of E1 */
 .two-box { border: 1px solid var(--line); border-radius: 10px; padding: 4px 14px 10px; }
 .e1-status { font-variant-numeric: tabular-nums; min-height: 3.2em; margin: 6px 0; }
-.impl-partial { margin-top: 14px; }
-.impl-partial ul { margin: 4px 0 0; padding-left: 1.2em; }
-.impl-partial li { margin: 4px 0; }
 /* a pair of columns that stays a pair on a wide screen */
 @media (min-width: 720px) { .cols.two { grid-template-columns: 1fr 1fr; } }
 .impl-wrap.cols .impl-detail { margin-top: 0; }
 .legend + h3.panel-title { margin-top: 20px; }
-ol.proof { margin: 6px 0; padding-left: 1.3em; }
-ol.proof li { margin: 8px 0; }
 .card .cols + h3.panel-title, .card .scroll-x + h3.panel-title, .card details + h3.panel-title, .symbols + h3.panel-title { margin-top: 20px; }
 
 /* why √n: errors as vectors */

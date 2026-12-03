@@ -6,7 +6,7 @@
    [[Conjugate priors - Beta-Binomial and Normal-Normal]], [[03 Bayesian inference]]. */
 
 import { lnGamma } from '../../../assets/js/core/stats.js';
-import { betaInc, lnBetaInc, betaInv, betaPdf, normSf } from '../../../assets/js/core/numeric.js';
+import { betaInc, betaInv, betaPdf, normSf } from '../../../assets/js/core/numeric.js';
 
 const lnChoose = (n, k) => lnGamma(n + 1) - lnGamma(k + 1) - lnGamma(n - k + 1);
 
@@ -21,18 +21,6 @@ export function discretePosterior(prior, likelihood) {
   const product = prior.map((v, i) => v * likelihood[i]);
   const evidence = product.reduce((a, b) => a + b, 0);
   return { product, evidence, posterior: product.map((v) => v / evidence) };
-}
-
-/**
- * The same 7 successes and 13 failures from two designs: "20 trials, count the successes" (binomial) and "go on until
- * the 7th success" (negative binomial, which happened to take 20). One-sided p-values against p0, towards few successes.
- * Category: exact probability. The likelihoods are proportional (p⁷(1−p)¹³ in both), so the posterior is the same; the
- * p-values are not, because they also count outcomes that did not happen: P(K ≤ 7 | n = 20) = 0.1316 against
- * P(N ≥ 20 | 7th success) = P(at most 6 successes in 19) = 0.0835 at p0 = ½. (The likelihood principle, debated.)
- */
-export function stoppingRulePValues(k, n, p0 = 0.5) {
-  const cdf = (kk, nn) => { let t = 0; for (let j = 0; j <= kk; j++) t += Math.exp(lnChoose(nn, j) + j * Math.log(p0) + (nn - j) * Math.log1p(-p0)); return t; };
-  return { binomial: cdf(k, n), negativeBinomial: cdf(k - 1, n - 1) };
 }
 
 /* ---------- Beta–Binomial: a success probability ---------- */
@@ -166,13 +154,6 @@ export const zeroEvents = (n, level = 0.95) => ({
   mean: 1 / (n + 2),
 });
 
-/* ---------- B5: Laplace's sunrise ---------- */
-
-/** Rule of succession: after n successes in n trials with a uniform prior, P(next is a success) = (n+1)/(n+2)
- *  (the posterior is Beta(n+1, 1), its mean). Category: predictive probability. Returned as the complement
- *  1/(n+2), because it is tiny: n = 1 826 213 (5000 years of days) → 5.4758 × 10⁻⁷. */
-export const laplaceFailure = (n) => 1 / (n + 2);
-
 /* ---------- B6: Lindley's paradox ---------- */
 
 /**
@@ -206,56 +187,4 @@ export function game(n) {
   for (let j = 0; j <= n; j++) if (below(j)) pBelow += Math.exp(lnChoose(n, j) - n * Math.LN2);
   const j = Math.floor(n / 2);
   return { n, mean: 1.05 ** n, median: 1.5 ** j * 0.6 ** (n - j), pBelow1: pBelow };
-}
-
-/* ---------- what a prior can do wrong ---------- */
-
-/**
- * The posterior density at p when the prior is uniform on [0, c] and 0 above: Beta(k + 1, n − k + 1) cut at c and
- * renormalised. Category: posterior (Cromwell's rule). P(p > c | data) = 0 for every k and n: if the truth is above c,
- * the posterior piles up against c and grows more and more certain of a wrong value. The normaliser I_c(k+1, n−k+1)
- * underflows for large n, so it is kept in logs.
- */
-export function cutPosterior(p, c, k, n) {
-  if (p <= 0 || p >= c) return 0;
-  const A = k + 1, B = n - k + 1, lnB = lnGamma(A) + lnGamma(B) - lnGamma(A + B);
-  return Math.exp((A - 1) * Math.log(p) + (B - 1) * Math.log1p(-p) - lnB - lnBetaInc(c, A, B));
-}
-
-/** The density of φ = ln(p/(1−p)) when p is uniform on (0, 1): e^φ/(1 + e^φ)², the logistic density.
- *  Category: change of variables. A prior that is flat for p is not flat for the log-odds: "non-informative" depends
- *  on the scale one writes the parameter on. */
-export const logisticPdf = (phi) => { const e = Math.exp(-Math.abs(phi)); return e / (1 + e) ** 2; };
-
-/**
- * The exact frequentist coverage at p of the 95 % equal-tailed credible interval from a Beta(a, b) prior and n trials:
- * the probability, over k ~ Binomial(n, p), that the interval contains p. Category: exact probability.
- * p is inside iff 0.025 ≤ I_p(A, B) ≤ 0.975. With a uniform prior it stays near 0.95; with a strong, wrong prior it is
- * nearly 0: the credible interval promises 95 % of belief, not 95 % of repetitions.
- */
-export function credibleCoverage(a, b, n, p) {
-  let t = 0;
-  for (let k = 0; k <= n; k++) {
-    const u = betaInc(p, a + k, b + n - k);
-    if (u >= 0.025 && u <= 0.975) t += Math.exp(lnChoose(n, k) + k * Math.log(p) + (n - k) * Math.log1p(-p));
-  }
-  return t;
-}
-
-/**
- * Coverage of the 95 % credible interval (uniform prior, binomial likelihood) when the model is wrong: the trials are
- * sticky, each repeating the previous one with probability rho and otherwise a fresh Bernoulli(p0), so
- * corr(X_i, X_{i+k}) = rho^k. Category: simulation of misspecification. Theory: the error of the mean is inflated by
- * √((1+rho)/(1−rho)), so the interval covers about 2Φ(1.96/√((1+rho)/(1−rho))) − 1: 48.6 % at rho = 0.8.
- */
-export function stickyCoverage({ p0, rho, n, R, rng }) {
-  let hit = 0;
-  for (let r = 0; r < R; r++) {
-    let k = 0, x = rng.float() < p0 ? 1 : 0;
-    k += x;
-    for (let i = 1; i < n; i++) { if (rng.float() >= rho) x = rng.float() < p0 ? 1 : 0; k += x; }
-    const u = betaInc(p0, k + 1, n - k + 1);
-    if (u >= 0.025 && u <= 0.975) hit++;
-  }
-  return hit / R;
 }

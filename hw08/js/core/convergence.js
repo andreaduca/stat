@@ -99,7 +99,7 @@ export const spike = (u, n) => (u * n < 1 ? n : 0);
    (N(0, 1) is symmetric), so X_n → X in distribution, while |X_n − X| = 2|X| never shrinks:
    the histograms agree, the variables do not. */
 
-/* ---------- C2: the mean of fair bits, snapshot and future ---------- */
+/* ---------- the mean of fair bits ---------- */
 
 /** |S_n/n − ½| > 1/20, decided in integers: |20 S − 10 n| > n (no floating-point comparison).
  *  ε = 0.05 is fixed on these pages. Category: exact test. */
@@ -114,32 +114,6 @@ export function exactTailFairBits(n) {
   let s = 0;
   for (let k = 0; 2 * k < n; k++) if (deviates(k, n)) s += Math.exp(lnChoose(n, k) - n * Math.LN2);
   return Math.min(1, 2 * s);   // symmetric under k ↔ n − k; k = n/2 never deviates
-}
-
-/**
- * The same paths of the running mean, looked at two ways, at each n of `ns`:
- *   snapshot  share of paths with |X̄_n − ½| > ε at that n          (in probability)
- *   future    share with a deviation at some k ∈ [n, K]             (almost surely)
- * Category: simulation. Trick: one pass per path keeps only its last deviation time T;
- * "some k ≥ n deviates" ⇔ T ≥ n. The horizon K is finite, so `future` is a lower bound of the
- * probability over all k ≥ n (Lemma 2 of the modes note: X̄_n → ½ a.s. ⇔ that probability → 0 for every ε).
- * Examples (R = 4000, K = 20 000): future 0.586 ± 0.02 at n = 100, 0.086 ± 0.01 at 400, 0.0027 ± 0.002 at 1000.
- * @returns {{ns, snapshot: Float64Array, future: Float64Array}}  shares
- */
-export function meanDeviation({ ns, K, R, rng, onProgress = () => {} }) {
-  const snap = new Float64Array(ns.length), future = new Float64Array(ns.length);
-  for (let r = 0; r < R; r++) {
-    let S = 0, last = 0, i = 0;
-    for (let k = 1; k <= K; k++) {
-      S += rng.u32() >>> 31;
-      const out = deviates(S, k);
-      if (out) last = k;
-      while (i < ns.length && ns[i] === k) { if (out) snap[i]++; i++; }
-    }
-    for (let j = 0; j < ns.length; j++) if (last >= ns[j]) future[j]++;
-    if ((r & 63) === 0) onProgress(r / R);
-  }
-  return { ns, snapshot: snap.map((v) => v / R), future: future.map((v) => v / R) };
 }
 
 /**
@@ -159,34 +133,6 @@ export function meanPaths({ R, grid, rng }) {
     }
     return { means, last };
   });
-}
-
-/* ---------- the two laws of large numbers: which bound is summable ---------- */
-
-/** Chebyshev: P(|X̄_n − μ| > ε) ≤ σ²/(nε²). Category: bound. Its sum over n diverges (like Σ1/n),
- *  so it proves the weak law only. (Markov's inequality on the squared error: L² ⇒ P.) */
-export const chebyshev = (n, eps, variance) => variance / (n * eps * eps);
-
-/**
- * Fourth-moment bound: P(|X̄_n − μ| > ε) ≤ E(S_n − nμ)⁴ / (n⁴ε⁴), where for i.i.d. centred terms
- * E S_n⁴ = n μ₄ + 3n(n − 1)σ⁴ (a term survives only if every index appears at least twice: n terms
- * with four equal indices, 3n(n − 1) with two distinct pairs). Category: bound.
- * It is of order 1/n², which is summable: Borel–Cantelli then gives X̄_n → μ almost surely (SLLN).
- * For small n it is worse than Chebyshev (fair bits, ε = 0.05: 2.98 against 1 at n = 100; they cross at
- * n ≈ 300); what matters is the rate. @param {{variance: number, mu4: number}} law  central moments
- */
-export const fourthMoment = (n, eps, { variance, mu4 }) => (n * mu4 + 3 * n * (n - 1) * variance ** 2) / (n ** 4 * eps ** 4);
-
-/** Central moments of a fair bit: σ² = ¼, μ₄ = E(X − ½)⁴ = 1/16. */
-export const FAIR_BIT = { variance: 1 / 4, mu4: 1 / 16 };
-
-/** Running sums Σ_{from ≤ i ≤ n} bound(i) at each n of `ns` (increasing), for "summable or not".
- *  Category: exact arithmetic on a bound. Dropping the first terms changes no verdict (a series converges or
- *  not whatever its beginning), and removes the huge first values of the fourth-moment bound.
- *  @param {(n: number) => number} bound */
-export function partialSums(bound, ns, from = 1) {
-  let s = 0, i = from;
-  return ns.map((n) => { for (; i <= n; i++) s += bound(i); return s; });
 }
 
 /* ---------- the CLT: a histogram that settles, a path that does not ---------- */
@@ -212,17 +158,6 @@ function popcount(v) {
   v -= (v >>> 1) & 0x55555555;
   v = (v & 0x33333333) + ((v >>> 2) & 0x33333333);
   return Math.imul((v + (v >>> 4)) & 0x0f0f0f0f, 0x01010101) >>> 24;
-}
-
-/** The exact law of Z_n on its own lattice: one bar per value, spacing 2/√n, as [x0, x1, density].
- *  Category: exact. Comparable with a normal density because each bar's area is P(S_n = k). */
-export function latticeBars(n, { zMax = 4 } = {}) {
-  const step = 2 / Math.sqrt(n), bars = [];
-  for (let k = 0; k <= n; k++) {
-    const z = zOf(k, n);
-    if (Math.abs(z) <= zMax) bars.push([z - step / 2, z + step / 2, Math.exp(lnChoose(n, k) - n * Math.LN2) / step]);
-  }
-  return bars;
 }
 
 /**
@@ -256,21 +191,6 @@ export function normalisedPath({ N, grid, rng }) {
     while (i < grid.length && grid[i] === n) { out.push([n, zOf(S, n)]); i++; }
   }
   return out;
-}
-
-/**
- * Var(Z_{2n} − Z_n) = 2 − √2 = 0.5858 for EVERY n: why the CLT is only "in distribution".
- * Category: exact. Z_{2n} = (Z_n + Z′_n)/√2, where Z′_n, the normalised second half, is independent of Z_n and has the
- * same law. So Z_{2n} − Z_n = (1/√2 − 1) Z_n + Z′_n/√2 has variance (1 − 1/√2)² + ½ = 2 − √2, and by the CLT it
- * tends in law to N(0, 2 − √2), which is not 0. If Z_n converged in probability (or a.s., or in L²), that difference
- * would tend to 0 in probability: contradiction.
- */
-export const DOUBLING_VARIANCE = 2 - Math.SQRT2;
-
-/** R independent values of Z_{2n} − Z_n for n fair bits and then n more. Category: simulation. */
-export function doublingDifferences({ n, R, rng }) {
-  const a = cltSample({ n, R, rng }), b = cltSample({ n, R, rng });
-  return a.map((z, i) => (z + b[i]) / Math.SQRT2 - z);
 }
 
 /** ±√(2 ln ln n), the iterated-logarithm envelope (n ≥ 3). Category: theorem [S], drawn as a guide. */
