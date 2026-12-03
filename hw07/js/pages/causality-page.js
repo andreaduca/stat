@@ -1,7 +1,7 @@
-/* causality-page.js — association without cause. E9: three causal structures (a common
-   cause, a mediator, a selection) that make a χ² test find, or lose, a dependence; E10:
-   what randomisation and the back-door adjustment do; E11: a 99 %-accurate alarm for a
-   rare target, mostly wrong (Bayes). The models are synthetic and say so.
+/* causality-page.js — association without cause. Seeing vs making happen; E8 Simpson's paradox on Berkeley
+   1973 (simpson.js, animated); E9: three causal structures (a common cause, a mediator, a selection) that
+   make a χ² test find, or lose, a dependence; E10: what randomisation and the back-door adjustment do;
+   E11: a 99 %-accurate alarm for a rare target, mostly wrong (Bayes). The models are synthetic and say so.
    [[Causal graphs - confounders, mediators, colliders]], [[Bayes theorem and base rates]],
    note 04. */
 
@@ -18,6 +18,7 @@ import { stream, ID } from '../core/experiments.js';
 import { pText } from '../core/interpret.js';
 import { readInputs, dock, rejected } from './inputs.js';
 import { legend, evidenceHtml, abstract, anchor, viewSwitch, cellTable, dagFigure, symbols } from './widgets.js';
+import { simpson } from './simpson.js';
 import { hw07Shell, PAGES, STICKY, MEMORY } from './shell.js';
 
 const HW = 'hw07';
@@ -245,15 +246,14 @@ startPage({
       abstract({
         question: 'A χ² test finds an association. When does that mean that X causes Y — and when does it not?',
         findings: [
-          '<strong>A common cause</strong> creates an association with no effect at all (χ² ≈ 900 overall, nothing inside the groups); <strong>a selection</strong> creates one between independent alarms (correlation −0.7 among the cases kept).',
-          '<strong>A mediator</strong> looks exactly like a common cause in the tables, but its effect is real: the table cannot tell them apart; the causal diagram can.',
-          '<strong>Randomisation and adjustment</strong> recover the true effect (none) where the raw rates differ by 15 points.',
+          '<strong>Berkeley 1973</strong>: men 44.5 % admitted, women 30.4 % (p ≈ 8 × 10⁻²²), yet no gap against women inside the departments: the department is a third variable (Simpson’s paradox).',
+          '<strong>A common cause</strong> creates an association with no effect at all; <strong>a mediator</strong> looks the same in the tables but its effect is real; <strong>a selection</strong> creates an association between independent things. The table cannot tell them apart; the causal diagram can.',
+          '<strong>Randomisation and adjustment</strong> recover the true effect where the raw rates differ by 15 points.',
           '<strong>A 99 % accurate alarm</strong> for a 1-in-100 000 target is right about once in a thousand alarms.',
         ],
-        sections: [['idea', 'Seeing vs making happen'], ['E9', 'E9 · three structures'], ['E10', 'E10 · from association to cause'], ['E11', 'E11 · base rates']],
+        sections: [['idea', 'Seeing vs making happen'], ['E8', 'E8 · Simpson’s paradox'], ['E9', 'E9 · three structures'], ['E10', 'E10 · from association to cause'], ['E11', 'E11 · base rates']],
       }),
-      anchor('idea', idea(inputs)), anchor('E9', e9(inputs)), anchor('E10', e10(inputs)), anchor('E11', e11(page)),
-      el('p', { class: 'small muted', html: `Berkeley 1973, causally (total vs direct effect): see the last card of ${link('berkeley.html', 'Berkeley 1973')}.` }),
+      anchor('idea', idea(inputs)), anchor('E8', simpson()), anchor('E9', e9(inputs)), anchor('E10', e10(inputs)), anchor('E11', e11(page)),
     ];
   },
 });

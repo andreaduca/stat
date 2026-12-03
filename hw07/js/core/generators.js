@@ -10,13 +10,6 @@
 import { SeededRng } from '../../../assets/js/core/rng.js';
 import { ContingencyTable } from './table.js';
 
-export const GENERATORS = {
-  good: 'xoshiro128** (good)',
-  lcgLow: 'LCG, low bits',
-  lcgHigh: 'LCG, high bits',
-  sticky: 'sticky (ε)',
-};
-
 /** The LCG of Numerical Recipes, a = 1664525, c = 1013904223, m = 2³².
  *  Category: simulation (a deliberately weak generator). uint32 arithmetic: Math.imul gives
  *  the low 32 bits of a·x exactly (a plain JS product would lose bits above 2⁵³).
@@ -66,6 +59,3 @@ export function serialTable(next, N, k) {
   for (let n = 0; n < N; n++) { const a = next(); t.add(a, next()); }
   return t;
 }
-
-/** Population effect of the sticky generator: w² = ε²(k − 1) ([[Power of the chi-square test]], Lemma). */
-export const stickyW = (eps, k) => eps * Math.sqrt(k - 1);

@@ -25,7 +25,6 @@ svg.impl .arrow:focus-visible .hit { stroke: color-mix(in srgb, var(--accent) 34
 .impl-detail .impl-title { font-weight: 650; }
 
 /* convergence and limits: two statements side by side, the status line of E1 */
-.two-box { border: 1px solid var(--line); border-radius: 10px; padding: 4px 14px 10px; }
 .e1-status { font-variant-numeric: tabular-nums; min-height: 3.2em; margin: 6px 0; }
 /* a pair of columns that stays a pair on a wide screen */
 @media (min-width: 720px) { .cols.two { grid-template-columns: 1fr 1fr; } }

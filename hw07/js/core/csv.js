@@ -93,9 +93,3 @@ export function pairsFrom(parsed, jx, jf) {
   }
   return { pairs, skipped };
 }
-
-/** A table of counts written out as CSV records, one per observation (for the bundled examples). */
-export function toCSV(header, rows) {
-  const q = (v) => (/[",\n\r]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
-  return [header, ...rows].map((r) => r.map(q).join(',')).join('\n');
-}

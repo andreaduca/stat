@@ -1,11 +1,9 @@
-/* widgets.js — the visual language of the hw07 plots, the runner around this
-   homework's worker, and the shared figure helpers re-exported, so a page imports
+/* widgets.js — the visual language of the hw07 plots and the shared figure helpers re-exported, so a page imports
    its drawing kit from one place.
    Categories of F get one colour each (--s1, --s2 for two; the --m1…--m6 palette
    for more), always with their label or number written next to them: nothing on
    these pages is told by colour alone. hw07's own drawing: the mosaic plot. */
 
-import { runner } from '../../../assets/js/ui/run.js';
 
 export { legend, evidence, evidenceHtml, figure, svgButton, symbols, viewSwitch } from '../../../assets/js/ui/figure.js';
 export { densityBars, curve, histogram } from '../../../assets/js/ui/plot.js';
@@ -17,8 +15,6 @@ export const INK = 'var(--ink)', MUTED = 'var(--muted)';
 /** One colour per category of F: the validated pair for two, the six-colour palette beyond. */
 export const categoryColors = (n) => (n <= 2 ? ['var(--s1)', 'var(--s2)'] : Array.from({ length: n }, (_, j) => `var(--m${(j % 6) + 1})`)).slice(0, n);
 
-/** hw07's experiments, run in its worker with a per-page cache (shared runner). */
-export const { getRun, forget, pending, updatingFlag } = runner(new URL('../workers/sim.js', import.meta.url));
 
 const SVG = 'http://www.w3.org/2000/svg';
 const node = (tag, attrs = {}, text = null) => {

@@ -102,19 +102,16 @@ hw06/             homework 6 — Riemann vs Lebesgue integration, and computing 
   js/workers/sim.js the Web Worker that runs the experiments
   js/pages/         shell.js, inputs.js (the input dock), widgets.js (encoding, worker, the abstract), one *-page.js per page
 hw07/             homework 7 — statistical independence: contingency tables, χ², association vs causality
-  index.html theory.html procedure.html generators.html berkeley.html causality.html side-channels.html
-  information.html nature.html essay.html
-  css/hw07.css      mosaics, tables with margins and residual tints, the method flow, the annotated χ² curve, bit
-                    planes, the Simpson animation, causal diagrams, power bars, symbols keys
+  index.html procedure.html causality.html generators.html nature.html essay.html
+  css/hw07.css      mosaics, tables with margins and residual tints, the method flow, the annotated χ² curve, the
+                    Simpson animation, causal diagrams
   data/berkeley.js  Berkeley 1973, the six largest departments (Bickel et al. 1975)
   js/core/          the maths, documented for study: table (contingency table, margins, profiles, expected counts,
-                    binning), tests (χ² with log p-values, effect sizes, 2 × 2 extras, G and mutual information, CMH,
-                    Welch t, noncentral χ² power), csv (RFC 4180 parsing in the browser), datasets, generators (xoshiro,
-                    LCG, sticky), sidechannel (PRESENT S-box, masking), causal (fork, chain, collider, back-door, PPV),
-                    secrecy (shift cipher, one-time pad), interpret (the result triple), experiments (the worker's runs)
-  js/workers/sim.js the Web Worker that runs the experiments
-  js/pages/         shell.js, inputs.js (the input dock), widgets.js (mosaic, residual grids, causal diagrams, view
-                    switch), essay-figures.js, one *-page.js per page
+                    binning), tests (χ² with log p-values, effect sizes, G and mutual information, power), csv
+                    (RFC 4180 parsing in the browser), datasets, generators (xoshiro, LCG, sticky), causal (fork,
+                    chain, collider, back-door, PPV), interpret (the result triple), experiments (seeded streams)
+  js/pages/         shell.js, inputs.js (the input dock), widgets.js (mosaic, residual grids, causal diagrams),
+                    simpson.js (Simpson's paradox, animated), essay-figures.js, one *-page.js per page
 hw08/             homework 8 — modes of convergence, the √n, and Bayesian inference
   index.html convergence.html root-n.html conditional.html updating.html nature.html essay.html
   css/hw08.css      the implication diagram, errors as vectors, the probability tree, the line of odds

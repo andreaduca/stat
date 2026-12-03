@@ -1,13 +1,15 @@
-/* procedure-page.js — the assignment as a procedure (note 01 §1), on any dataset, in
-   four cards: the table read step by step (E1), the test and the decision (E2), the
-   table filling as the records arrive (E3, one of the two animations of hw07), and
-   what the test could have detected (E4). Few concepts, each with a worked number
-   from the data on screen. The dataset and α are in the dock; a CSV is read in the
-   browser and kept in this module only (never in the URL, never stored). */
+/* procedure-page.js — the whole assignment on one page, on any dataset: what independence means in
+   probability and in statistics (theory, short); the method at a glance; the table read step by step (E1:
+   counts, marginal and conditional frequencies, expected counts, χ²); the test and the decision (E2); the
+   table filling as the records arrive (E3, one of the two animations of hw07); how to read the conclusion.
+   Few concepts, each with a worked number from the data on screen. The dataset and α are in the dock; a
+   CSV is read in the browser and kept in this module only (never in the URL, never stored).
+   [[Independence in probability]], [[Contingency tables and relative frequencies]],
+   [[Pearson chi-square test of independence]], notes 01 and 03. */
 
 import { el, pageLink, field } from '../../../assets/js/ui/dom.js';
 import { startPage } from '../../../assets/js/ui/page.js';
-import { labPanel, section, table as dataTable } from '../../../assets/js/ui/lab.js';
+import { labPanel, table as dataTable, section } from '../../../assets/js/ui/lab.js';
 import { plot, curve } from '../../../assets/js/ui/plot.js';
 import { m, M } from '../../../assets/js/ui/math.js';
 import { nice, pct, sup } from '../../../assets/js/ui/format.js';
@@ -15,12 +17,12 @@ import { show, onCommit } from '../../../assets/js/ui/dock.js';
 import { chi2Pdf, chi2Inv } from '../../../assets/js/core/numeric.js';
 import { lnGamma } from '../../../assets/js/core/stats.js';
 import { ContingencyTable } from '../core/table.js';
-import { chiSquare, chi2Tail, effectSizes, power, sampleSize, detectableW } from '../core/tests.js';
+import { chiSquare, chi2Tail, effectSizes } from '../core/tests.js';
 import { parseCSV, pairsFrom } from '../core/csv.js';
 import { pText, resultTriple, strengthWord } from '../core/interpret.js';
 import { DATASETS, berkeley, generator, square, fromCSV, tableOf, extend, MAX_LEVELS } from '../core/datasets.js';
 import { readInputs, readAlpha, dock, rejected } from './inputs.js';
-import { mosaic, legend, categoryColors, abstract, anchor, viewSwitch, cellTable, residualCell, validityBadge, evidenceHtml, INK, MUTED, symbols } from './widgets.js';
+import { mosaic, legend, categoryColors, abstract, anchor, viewSwitch, cellTable, validityBadge, INK, MUTED, symbols, residualCell } from './widgets.js';
 import { hw07Shell, PAGES, STICKY, MEMORY } from './shell.js';
 
 const link = (href, text) => pageLink(PAGES, href, text);
@@ -119,6 +121,52 @@ function dataOf(page, inputs) {
   return { ...d, skipped, xName: P.header[csv.jx], fName: P.header[csv.jf] };
 }
 
+/* ---------- independence in probability and in statistics ---------- */
+
+/** The exact law of the gap between two observed rates when both groups share the true rate 40 %. */
+function gapPlot() {
+  const n = 100, q = 0.4;
+  const binom = [];
+  let lp = n * Math.log(1 - q);
+  for (let k = 0; k <= n; k++) { binom.push(Math.exp(lp)); lp += Math.log((n - k) / (k + 1)) + Math.log(q / (1 - q)); }
+  const gap = new Map();   // the gap k1 − k2 in records = percentage points (100 records per group)
+  for (let a = 0; a <= n; a++) for (let b = 0; b <= n; b++) gap.set(a - b, (gap.get(a - b) ?? 0) + binom[a] * binom[b]);
+  const se = 100 * Math.sqrt((2 * q * (1 - q)) / n), lim = 1.96 * se;
+  let inside = 0;
+  for (const [d, pr] of gap) if (Math.abs(d) <= lim) inside += pr;
+  const bars = [...gap].filter(([d]) => Math.abs(d) <= 30).map(([d, pr]) => [d - 0.5, d + 0.5, pr]);
+  const node = plot({
+    x: { min: -30, max: 30, title: 'observed gap between the two rates (percentage points)' }, y: { min: 0, title: 'probability' }, width: 460, height: 230,
+    layers: [
+      { type: 'shade', x0: -lim, x1: lim, color: 'var(--s1)' },
+      { type: 'bars', bars, color: 'var(--s1)', label: 'law of the gap under independence' },
+      { type: 'vline', at: 20, color: 'var(--s2)', text: 'a gap of 20' },
+      { type: 'vline', at: 2, dash: true, color: MUTED, text: 'a gap of 2' },
+    ],
+    label: `the exact distribution of the difference between two observed rates, 100 records each, true rate 40 percent in both: ${(100 * inside).toFixed(0)} percent of the gaps lie within plus or minus ${lim.toFixed(1)} points`,
+  });
+  return { node, lim, inside };
+}
+
+function theory() {
+  const g = gapPlot();
+  const box = (title, tex, html) => el('div', { class: 'two-box' }, [el('h3', { class: 'panel-title', text: title }), el('div', { class: 'eq', html: M`${tex}` }), el('p', { class: 'small', html })]);
+  return el('div', { class: 'card' }, [
+    el('h2', { text: 'Independence in probability and in statistics' }),
+    el('div', { class: 'cols' }, [
+      box('In probability: a property of a model', 'P(X = x,\\ Y = y) = P(X = x)\\,P(Y = y)', `for every pair of values. Equivalently, ${m`P(Y = y \mid X = x) = P(Y = y)`}: knowing X does not change the chances of Y; <strong>every row has the same distribution</strong>. The probabilities are given, and the statement is simply true or false.`),
+      box('In statistics: a question about counts', 'O_{ij} \\approx E_{ij} = \\frac{R_i\\, C_j}{N} \\ ?', `The probabilities are unknown; we only see counts ${m`O_{ij}`} from a sample. Independence on data would mean that every observed count equals its expected count, the same as “every row has the same profile”.`),
+    ]),
+    el('div', { class: 'cols wide-first' }, [
+      el('div', {}, [g.node]),
+      el('div', {}, [
+        el('p', { html: `But data never match exactly. Two groups of 100 with the <em>same</em> true rate, 40 %, are independent, yet their observed rates differ by chance: ${(100 * g.inside).toFixed(0)} % of the time by up to <strong>±${g.lim.toFixed(1)} points</strong> (tinted).` }),
+        el('p', { html: 'So the statistical question is never “are the rows equal?” but <strong>“do they differ more than chance would make them?”</strong> A gap of 2 points: no evidence. A gap of 20: evidence of dependence. The χ² test answers it for any table.' }),
+      ]),
+    ]),
+  ]);
+}
+
 /* ---------- the procedure in words ---------- */
 
 /** The five steps as a flow of boxes, each with the current dataset's own number. */
@@ -210,14 +258,7 @@ function overview(alpha, x) {
         ['p', 'the area beyond your χ²: how often chance alone goes that far'],
       ]),
     ]),
-    el('p', { class: 'small muted', html: `Why chance has this shape: each cell’s gap divided by ${m`\sqrt E`} behaves like a standard normal number, and χ² adds up df of their squares (${link('theory.html', 'theory')}).` }),
-    el('h3', { class: 'panel-title', text: 'Other thresholds on this page' }),
-    dataTable(['threshold', 'meaning', 'why this value'], [
-      ['expected count ≥ 5', 'the curve can be trusted (E2)', 'rule of thumb (Cochran): below 5 counts are too lumpy'],
-      ['V = 0.1 / 0.3 / 0.5', 'weak / moderate / strong', 'Cohen’s conventions; in a cipher even 0.01 is serious'],
-      ['power 80 %', 'chance to find a real association (E4)', 'convention: missing 1 time in 5 is accepted'],
-      ['⚠ expected < 10', 'power numbers only rough (E4)', 'a count expected at 5 is below 5 half the time, at 10 only 3 %'],
-    ], 'words prose wrap'),
+    el('p', { class: 'small muted', html: `Why chance has this shape: each cell’s gap divided by ${m`\sqrt E`} behaves like a standard normal number, and χ² adds up df of their squares. Two more thresholds: the curve can be trusted when every expected count is at least 5 (Cochran’s rule of thumb); V = 0.1 / 0.3 / 0.5 is called weak / moderate / strong (Cohen’s conventions).` }),
   ]);
 }
 
@@ -390,7 +431,7 @@ function decide(x, d, alpha) {
             el('p', { class: 'small', html: v.level === 'ok'
               ? `Every expected count is at least 5 (the smallest is ${num(v.minE, 1)}), so the smooth χ² curve is a good approximation of the real law of the statistic (why 5: see the method card).`
               : `${v.below5} of ${v.cells} expected counts are below 5 (the smallest is ${num(v.minE, 1)}). The χ² curve is only an approximation, poor with small counts: merge categories or collect more data.` }),
-            d.correlation !== undefined ? el('p', { class: 'small', html: `<strong>The same data as numbers</strong>: the correlation of X and Y is r = ${d.correlation.toFixed(3)}, nothing at all, while the table finds V = 1: Y is a function of X. Correlation sees only straight lines (${link('theory.html', 'theory')}, trap 1).` }) : null,
+            d.correlation !== undefined ? el('p', { class: 'small', html: `<strong>The same data as numbers</strong>: the correlation of X and Y is r = ${d.correlation.toFixed(3)}, nothing at all, while the table finds V = 1: Y is a function of X. Correlation sees only straight lines (<a href="procedure.html#theory">theory</a>, trap 1).` }) : null,
           ]),
         ]),
       ],
@@ -496,68 +537,20 @@ function stream(x, d, alpha) {
   });
 }
 
-/* ---------- E4 · what the test could have seen ---------- */
+/* ---------- the conclusion ---------- */
 
-/** One row per possible true strength V: a bar as long as the chance that the test finds it,
- *  with the percentage and a verdict written next to it (never colour alone). */
-function powerBars(list, N) {
-  const pctOf = (q) => Math.round(100 * q);
-  const verdict = (pc) => (pc >= 99 ? 'always found' : pc >= 80 ? 'usually found' : pc >= 50 ? 'often missed' : 'usually missed');
-  return el('div', { class: 'power-bars', role: 'table', 'aria-label': `how often a test on ${N} records finds an association of strength V` }, [
-    el('div', { class: 'pb-row pb-head', role: 'row' }, [
-      el('span', { role: 'columnheader', text: 'if the true V were' }),
-      el('span', { role: 'columnheader', text: 'how often the test finds it' }),
-      el('span', { role: 'columnheader', text: '' }),
-    ]),
-    ...list.map(({ v, q, measured }) => el('div', { class: `pb-row${measured ? ' measured' : ''}`, role: 'row' }, [
-      el('span', { class: 'pb-v', role: 'cell', text: `${measured ? 'measured ' : ''}V = ${v < 0.01 ? v.toPrecision(2) : v.toFixed(3)}` }),
-      el('span', { class: 'pb-track', role: 'cell' }, [
-        el('span', { class: `pb-fill ${pctOf(q) >= 80 ? 'found' : 'missed'}`, style: `width:${(100 * q).toFixed(1)}%` }),
-        el('span', { class: 'pb-80', title: '80 %' }),
-      ]),
-      el('span', { class: 'pb-pct', role: 'cell', text: `${pctOf(q)} % · ${verdict(pctOf(q))}` }),
-    ])),
+function conclusion(x, d, alpha) {
+  const reject = x.p <= alpha, V = effectSizes(x).cramerV;
+  return el('div', { class: 'card' }, [
+    el('h2', { text: 'Reading the result: dependent or not, associated or caused' }),
+    el('p', { html: `On this dataset: p = ${pText(x)} ${reject ? '≤' : '>'} α = ${alpha}, so <strong>${reject ? 'X and F are statistically dependent' : 'there is no evidence against independence'}</strong>; the strength is V = ${V.toFixed(2)} (${strengthWord(V)}).` }),
+    el('ol', { class: 'steps' }, [
+      '<strong>Reject</strong> → “evidence of dependence (an association)”. Then say how strong (V) and where (the residuals of E1), not only p.',
+      '<strong>Do not reject</strong> → “no evidence at this sample size”, never “proved independent”: a test can contradict independence, not confirm it.',
+      '<strong>Large N</strong> → everything becomes significant (E3); the strength decides whether it matters.',
+      `<strong>An association is not a cause</strong>: a third variable, a mediator or a selection can produce it (${link('causality.html', 'association vs causality')}).`,
+    ].map((h) => el('li', { html: h }))),
   ]);
-}
-
-function e4(x, d, alpha) {
-  const df = x.df, N = x.N, k = Math.sqrt(Math.min(x.r, x.c) - 1);
-  const V = effectSizes(x).cramerV, V80 = detectableW({ df, N, alpha }) / k;
-  const powerAt = (v) => power({ df, N, w: v * k, alpha });
-  const nice2 = (v) => Number(v.toPrecision(2));
-  const list = [0.25, 0.5, 0.75, 1, 1.5, 2.5].map((f) => (f === 1 ? V80 : nice2(f * V80))).filter((v) => v <= 1).map((v) => ({ v, q: powerAt(v) }));
-  list.push({ v: V, q: powerAt(V), measured: true });
-  list.sort((a, b) => a.v - b.v);
-  // with n records the smallest expected count is n × (smallest row share) × (smallest column share): below 10 the formula is only a rough guide
-  // (10, not 5: the count of a random table fluctuates around it; at 5, most simulated tables fell below 5)
-  const minShare = (Math.min(...x.table.R) / N) * (Math.min(...x.table.C) / N);
-  const rows = [[0.1, 'weak'], [0.3, 'moderate'], [0.5, 'strong']].map(([v, word]) => {
-    const n = sampleSize({ df, w: v * k, alpha }).n;
-    return [`${v} (${word})`, n * minShare < 10 ? `${thin(n)} ⚠` : thin(n)];
-  });
-  const rough = rows.some((r) => r[1].endsWith('⚠'));
-  return labPanel({
-    hw: HW, id: 'E4', title: 'E4 · Could the test have missed it?', name: `E4-${d.key}`,
-    question: `With ${thin(N)} records, how strong must an association be for the test to find it?`,
-    steps: [
-      'each row is a possible true strength V of the association, from weak (top) to strong (bottom);',
-      `the bar shows how often a test on ${thin(N)} records would find it; the thin mark is 80 %, the usual target: an association of that strength would be missed at most 1 time in 5;`,
-      'teal: found at least 80 % of the time; orange: often missed. The bold row is the V measured on these data.',
-    ],
-    view: () => ({
-      answer: { text: V >= V80
-        ? `With ${thin(N)} records the test finds any association with <strong>V ≥ ${V80.toFixed(3)}</strong> at least 80 % of the time. The measured V = ${V.toFixed(3)} is above that: the test could not easily have missed it.`
-        : `With ${thin(N)} records the test finds an association at least 80 % of the time only if <strong>V ≥ ${V80.toFixed(3)}</strong>. The measured V = ${V.toFixed(3)} is below: a weak association could be there and go unnoticed, so “not significant” does not mean “independent”.` },
-      body: [el('div', { class: 'cols wide-first' }, [
-        el('div', {}, [powerBars(list, N)]),
-        el('div', {}, [el('h3', { class: 'panel-title', text: 'Records needed to find V 80 % of the time' }), dataTable(['true V', 'records'], rows),
-          el('p', { class: 'small muted', text: `For this table’s shape (df = ${df}) and α = ${alpha}. Half the strength needs four times the records.${rough ? ' ⚠ too few records per cell (smallest expected count below 10): only a rough guide.' : ''}` })]),
-      ])],
-      rows: list.map(({ v, q, measured }) => ({ V: v, power: q, measured: !!measured })),
-      summary: { dataset: d.key, alpha, df, N, V80, V },
-    }),
-    why: 'a test that could not have seen an association proves nothing by not seeing it.',
-  });
 }
 
 /* ---------- the page ---------- */
@@ -576,18 +569,19 @@ startPage({
     const redraw = () => api.draw();
     const head = [
       abstract({
-        question: 'How does one go, step by step, from a list of pairs (x, f) to the decision “independent or not” — and what does each number on the way mean?',
+        question: 'What does independence mean in probability and in statistics, and how does one go, step by step, from a list of pairs (x, f) to the decision “independent or not”?',
         findings: [
+          '<strong>Independence</strong> is exact in a model (every row has the same distribution) and never exact in data: the question is whether the rows differ more than chance would make them.',
           '<strong>Five steps</strong>: count the table, compare the rows, build the expected table (row total × column share), measure the gap (χ²), decide (p-value and V).',
           '<strong>Berkeley pooled</strong>: men 44.5 % admitted, women 30.4 %; independence would give 1043.5 admitted men, there are 1198. χ² = 92.2, p = 7.8 × 10⁻²²: strong evidence of a weak association (V = 0.14).',
           '<strong>Evidence grows, strength does not.</strong> As records arrive, V settles while χ² keeps growing with N; for a good generator χ² stays near its df.',
-          '<strong>Not significant is not independent.</strong> With 4 526 records the test catches V ≥ 0.04 80 % of the time; a weaker association could be missed.',
         ],
-        sections: [['overview', 'The method'], ['E1', 'E1 · the table'], ['E2', 'E2 · the decision'], ['E3', 'E3 · adding records'], ['E4', 'E4 · could it miss?']],
+        sections: [['theory', 'Independence in probability and in statistics'], ['overview', 'The method'], ['E1', 'E1 · the table'], ['E2', 'E2 · the decision'], ['E3', 'E3 · adding records'], ['conclusion', 'Reading the result']],
       }),
     ];
     const d0 = dataOf(page, inputs);
     const x0 = d0 ? chiSquare(tableOf(d0)) : null;
+    head.push(anchor('theory', theory()));
     head.push(anchor('overview', overview(page.alpha, x0 && x0.df > 0 ? x0 : null)));
     if (page.dataset === 'csv') head.push(fileCard(redraw));
     if (!d0) return [...head, el('div', { class: 'card' }, [el('p', { class: 'muted', text: csv.parsed ? 'Choose two different columns with at least two complete rows.' : 'Load a CSV file above to run the procedure on it.' })])];
@@ -601,6 +595,6 @@ startPage({
       if (d.mergedF) notes.push(`${d.mergedF} rare categories of ${d.fName} merged into “other”`);
       if (notes.length) head.push(el('p', { class: 'small muted', text: `Your file: ${notes.join('; ')} (at most ${MAX_LEVELS} categories per column).` }));
     }
-    return [...head, anchor('E1', e1(x, d)), anchor('E2', decide(x, d, page.alpha)), anchor('E3', stream(x, d, page.alpha)), anchor('E4', e4(x, d, page.alpha))];
+    return [...head, anchor('E1', e1(x, d)), anchor('E2', decide(x, d, page.alpha)), anchor('E3', stream(x, d, page.alpha)), anchor('conclusion', conclusion(x, d, page.alpha))];
   },
 });

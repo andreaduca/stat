@@ -34,13 +34,13 @@ function exercise() {
       el('li', { html: 'decide whether the variables are independent or dependent;' }),
       el('li', { html: 'discuss the difference between statistical association and causality.' }),
     ]),
-    el('h3', { class: 'panel-title', text: 'Three datasets, one message each' }),
-    dataTable(['', 'X × F', 'the message'], [
-      [el('span', { html: link('generators.html', 'D1 · random generators') }), 'one output × the next', 'independence is what “random” means; a generator can pass the test and still be predictable'],
-      [el('span', { html: link('berkeley.html', 'D2 · Berkeley 1973') }), 'gender × admission', 'a strong association that vanishes inside every department: Simpson’s paradox'],
-      [el('span', { html: link('procedure.html', 'D3 · any CSV') }), 'two columns you choose', 'the procedure works on any data; your file never leaves your device'],
+    el('h3', { class: 'panel-title', text: 'Where each part is answered' }),
+    dataTable(['part of the exercise', 'page'], [
+      ['independence in probability and in statistics; the table, marginal and conditional frequencies, expected counts, χ², p, the decision', el('span', { html: link('procedure.html', 'Procedure') })],
+      ['association vs causality (with Berkeley 1973 and Simpson’s paradox)', el('span', { html: link('causality.html', 'Association vs causality') })],
+      ['one application: is a random generator random?', el('span', { html: link('generators.html', 'Random generators') })],
     ], 'words prose wrap'),
-    el('p', { class: 'small muted', html: `Extensions, one page each: ${link('side-channels.html', 'side channels')} (leakage is dependence on a secret), ${link('information.html', 'mutual information')} (dependence in bits), ${link('causality.html', 'causality')} (association without a cause).` }),
+    el('p', { class: 'small muted', html: `The data: Berkeley 1973 admissions (published counts), simulated generators, or any CSV of yours, read in your browser and never sent anywhere (${link('procedure.html', 'procedure')}).` }),
   ]);
 }
 
@@ -66,7 +66,7 @@ function overview() {
       ]),
     ]),
     legend([['bar', colors[0], 'admitted'], ['bar', colors[1], 'rejected'], ['dash', 'var(--c-third)', 'split under independence']]),
-    el('p', { html: `The distance between the two pictures is ${m`\chi^2 = \sum (O_{ij} - E_{ij})^2 / E_{ij} = ${x.chi2.toFixed(1)}`} on 1 degree of freedom: ${m`p = `}${pText(x)}, so the gap is far too large to be chance; its size is Cramér's ${m`V = ${V.toFixed(2)}`}, a weak association. Yet inside every one of the six departments the gap disappears or reverses (${link('berkeley.html', 'Berkeley 1973')}): a significant association is not yet an explanation, and not a cause.` }),
+    el('p', { html: `The distance between the two pictures is ${m`\chi^2 = \sum (O_{ij} - E_{ij})^2 / E_{ij} = ${x.chi2.toFixed(1)}`} on 1 degree of freedom: ${m`p = `}${pText(x)}, so the gap is far too large to be chance; its size is Cramér's ${m`V = ${V.toFixed(2)}`}, a weak association. Yet inside every one of the six departments the gap disappears or reverses (${link('causality.html', 'association vs causality')}): a significant association is not yet an explanation, and not a cause.` }),
     explain([
       'A mosaic plot is the picture of a contingency table: widths are the row margins, heights the row profiles (the conditional frequencies). Independence means every row has the same profile, which is the same as saying that every observed count equals its expected count: the splits line up exactly. The test asks whether the misalignment is larger than chance would produce.',
       'The two pictures have the same margins on purpose. The expected table is not any independent table: it is the independent table closest to the data (the maximum-likelihood fit), so the only thing that differs between the two pictures is the dependence itself.',
@@ -82,10 +82,9 @@ startPage({
     abstract({
       question: 'Every earlier homework assumed independence: of samples, of noise, of keys. This one tests it. For two categorical variables, are the data compatible with independence, how strong is the association if not, and what — if anything — does it say about cause?',
       findings: [
-        `<strong>The procedure</strong>: count the table, compare it with the independent table that has the same totals (${m`E = R \cdot C / N`}), measure the gap with χ², then report the evidence (p), the strength (V, bits) and what the result does not mean.`,
-        '<strong>Random generators</strong>: the last 4 bits of a textbook linear congruential generator (LCG) fill 8 of 256 cells (χ² = 70 000); its first 4 bits pass and are still predictable — like the Coldcard wallets.',
-        '<strong>Berkeley 1973</strong>: men 44.5 %, women 30.4 % admitted (p ≈ 8 × 10⁻²²), yet no gap inside the departments (p = 0.22): Simpson’s paradox.',
-        '<strong>Leaks and causes</strong>: a masked chip leaks through its variance, invisible to the classic t-test and plain to χ²; association is not cause, and a 99 % accurate alarm for a 1-in-100 000 target is right once in a thousand.',
+        `<strong>The procedure</strong>: count the table, compare its rows, build the table independence would give with the same totals (${m`E = R \cdot C / N`}), measure the gap with χ², and read p (evidence) and V (strength).`,
+        '<strong>Berkeley 1973</strong>: men 44.5 %, women 30.4 % admitted (p ≈ 8 × 10⁻²²): dependent. Yet there is no gap against women inside the departments: an association is not yet a cause (Simpson’s paradox).',
+        '<strong>Random generators</strong>: the last 4 bits of a textbook linear congruential generator (LCG) fail at once (χ² = 70 000); its first 4 bits pass and are still predictable. Passing a test is not a proof.',
       ],
       scope: 'homework',
       sections: [['exercise', 'The exercise'], ['overview', 'The whole homework in one picture'], ['pages', 'The pages']],

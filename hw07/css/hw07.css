@@ -32,11 +32,6 @@ table.data.ct td.resid.neg { background: color-mix(in srgb, var(--m1) var(--w, 0
 
 .badge.validity.doubtful, .badge.validity.invalid { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn-ink); }
 
-/* theory: a statement with its proof folded underneath */
-.lemma { margin: 12px 0; }
-.lemma > p { margin: 0 0 4px; }
-.lemma details.explain { margin-top: 2px; }
-table.data.grid-demo td { text-align: center; min-width: 5ch; }
 .stream-status { margin: 0 0 6px; font-variant-numeric: tabular-nums; }
 
 /* a heading after a chart row or a table gets room to breathe */
@@ -47,31 +42,14 @@ table.data.grid-demo td { text-align: center; min-width: 5ch; }
 .zoom { margin-top: 14px; padding-top: 8px; border-top: 1px dashed var(--line); }
 .zoom > p { margin: 0 0 4px; }
 
-/* E4: one bar per possible strength V, its percentage and verdict written beside it */
-.power-bars { display: grid; gap: 6px; font-size: .88rem; }
-.pb-row { display: grid; grid-template-columns: 158px 1fr 160px; gap: 10px; align-items: center; }
-.pb-head { font-size: .74rem; color: var(--muted); }
-.pb-v { font-family: var(--mono); white-space: nowrap; }
-.pb-track { position: relative; height: 16px; background: var(--panel-alt); border-radius: 3px; }
-.pb-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; }
-.pb-fill.found { background: var(--s1); }
-.pb-fill.missed { background: var(--s2); }
-.pb-80 { position: absolute; left: 80%; top: -3px; bottom: -3px; border-left: 2px solid var(--ink); opacity: .6; }
-.pb-pct { white-space: nowrap; }
-.pb-row.measured { font-weight: 700; outline: 2px solid var(--line); outline-offset: 3px; border-radius: 4px; }
-@media (max-width: 520px) { .pb-row { grid-template-columns: 1fr; gap: 2px; } .pb-head { display: none; } }
-
-/* generators: four residual grids, the LCG strip */
+/* generators: four residual grids */
 .rgrid-wrap svg { max-width: 240px; display: block; }
 .rgrid .rcell { stroke: var(--panel); stroke-width: .5; }
 .gen-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; }
 .gen-grid h3 { margin: 0 0 4px; }
 .gen-grid .facts li { padding: 2px 0; font-size: .86rem; }
-.strip { display: flex; flex-wrap: wrap; gap: 3px; margin: 6px 0; }
-.strip span { font-family: var(--mono); font-size: .85rem; min-width: 2.2ch; text-align: center; padding: 3px 4px; border-radius: 4px; background: var(--panel-alt); }
-.strip span.p2 { background: color-mix(in srgb, var(--m4) 30%, var(--panel)); }
 
-/* Berkeley: the Simpson animation, its stage chips, the causal diagram */
+/* Simpson's paradox (causality page): the animation, its stage chips; causal diagrams */
 svg.simpson { width: 100%; max-width: 760px; display: block; }
 svg.simpson rect.sbar { opacity: .85; }
 svg.simpson .slabels { opacity: 0; transition: opacity .35s; }
@@ -104,19 +82,10 @@ p.rule { border-left: 3px solid var(--accent); padding: 4px 0 4px 10px; margin: 
 .kind { display: inline-block; font-size: .68rem; letter-spacing: .06em; text-transform: uppercase; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); vertical-align: 2px; margin-left: 4px; font-weight: 600; }
 .kind.rigorous { border-color: var(--accent); color: var(--accent); }
 
-/* generators: the method's worked example, the bit planes */
+/* generators: the method's worked example */
 .mono { font-family: var(--mono); }
 .hexkeep { color: var(--accent); }
 ol.steps.method li { margin: 5px 0; }
-svg.bitplane { max-width: 760px; }
-svg.bitplane rect.one { fill: var(--ink); opacity: .8; }
-svg.bitplane rect.zero { fill: var(--panel-alt); }
-svg.bitplane .brk { stroke: var(--accent); stroke-width: 2; }
-svg.bitplane .blk { fill: none; stroke: var(--m2); stroke-width: 2; }
-svg.bitplane .blk.again { stroke-dasharray: 4 3; }
-.binary { font-size: .95rem; letter-spacing: .06em; overflow-wrap: anywhere; margin: 4px 0; }
-.binary .bmid { color: var(--muted); }
-.bfirst, .blast { color: var(--m2); font-weight: 700; }
 
 /* procedure: the method as a flow of five boxes, and the annotated χ² curve */
 .flow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 22px; margin: 6px 0 14px; }
@@ -143,25 +112,6 @@ svg.anatomy .small-t { font-size: 11px; fill: var(--muted); }
 svg.anatomy .lead { stroke-width: 1.2; }
 svg.anatomy .alpha-l { stroke: var(--m2); }
 svg.anatomy .obsB-l { stroke: var(--s1); }
-svg.bitplane .digit { font: 700 9px var(--mono); }
-svg.bitplane .digit.on { fill: var(--panel); }
-svg.bitplane .digit.off { fill: var(--ink); }
-svg.bitplane .col1 { fill: none; stroke: var(--accent); stroke-width: 2; }
-svg.bitplane .col1-t { fill: var(--accent); font-weight: 700; }
-.bsplit { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
-.bseg { border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; }
-.bseg .bdigits { font-size: .95rem; letter-spacing: .08em; overflow-wrap: anywhere; }
-.bseg .bname { font-size: .78rem; font-weight: 600; }
-.bseg .bwhere { font-size: .74rem; color: var(--muted); }
-.bseg.bfirst, .bseg.blast { border-color: var(--m2); }
-.bseg.bfirst .bdigits, .bseg.blast .bdigits { color: var(--m2); font-weight: 700; }
-.bseg.bmid { flex: 1 1 16ch; }
-.bseg.bmid .bdigits { color: var(--muted); }
-svg.bitplane .grp { stroke: var(--muted); stroke-width: 2; }
-svg.bitplane .grp-t { font-weight: 700; fill: var(--ink); }
-svg.bitplane .grp16 { fill: none; stroke: var(--c-third); stroke-width: 2.5; }
-svg.bitplane .grp16.again { stroke-dasharray: 6 4; }
-svg.bitplane .grp16-t { fill: var(--c-third); font-weight: 700; }
 /* causality: seeing vs doing, the verdict chips of E9 */
 .see-do { border: 1px solid var(--line); border-radius: 10px; padding: 4px 14px 10px; }
 .see-do .example { margin: 6px 0 0; padding: 6px 10px; background: var(--panel-alt); border-radius: 6px; }
@@ -175,8 +125,3 @@ svg.bitplane .grp16-t { fill: var(--c-third); font-weight: 700; }
 .nature-item { padding-bottom: 6px; border-bottom: 1px solid var(--line); }
 .nature-item:last-child { border-bottom: 0; }
 
-/* information: the bar of H(X) split into I and H(X | Y) */
-.ibar { display: flex; height: 34px; border-radius: 6px; overflow: hidden; margin: 6px 0; font-size: .82rem; }
-.ibar span { display: flex; align-items: center; padding: 0 8px; white-space: nowrap; overflow: hidden; }
-.ibar-i { background: var(--s2); color: #fff; font-weight: 700; }
-.ibar-rest { background: var(--panel-alt); color: var(--ink); }

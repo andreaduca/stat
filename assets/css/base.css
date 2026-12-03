@@ -522,3 +522,6 @@ table.data.wrap td:first-child { white-space: nowrap; }
 
 /* inside the essay the abstract's heading is not a section heading: no rule, no gap above it */
 .essay .abstract h2 { margin-top: 0; padding-top: 0; border-top: none; }
+
+/* two statements side by side, each in a light frame (hw07, hw08) */
+.two-box { border: 1px solid var(--line); border-radius: 10px; padding: 4px 14px 10px; }
