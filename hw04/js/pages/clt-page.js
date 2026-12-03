@@ -1,8 +1,7 @@
 /* clt-page.js — the CLT page (E5): the standardised sum Zₙ = (Sₙ − nμ)/(σ√n)
    (for Rademacher simply Sₙ/√n) against N(0, 1) — a lattice-aligned histogram
-   with a "naive bins" toggle, the empirical CDF against Φ and the exact CDF,
-   a Q-Q plot, the Kolmogorov–Smirnov distance against n for two values of m
-   (where the simulation meets its own noise floor), and Bernoulli at small p.
+   with a "naive bins" toggle, and the empirical CDF against Φ and the exact
+   CDF, with the Kolmogorov–Smirnov distance.
    The maths is in ../core/exact.js (ksToNormal) and ../core/estimate.js. */
 
 import { el, field } from '../../../assets/js/ui/dom.js';
@@ -13,19 +12,14 @@ import { modelFrom } from '../core/models.js';
 import { GRID, column } from '../core/simulate.js';
 import { lawOfTotal, ksToNormal } from '../core/exact.js';
 import { normPdf, normCdf } from '../../../assets/js/core/numeric.js';
-import { atoms, latticeHistogram, binned, ksToContinuous, ksToExact, qqPoints, moments } from '../core/estimate.js';
+import { atoms, latticeHistogram, binned, ksToContinuous, ksToExact } from '../core/estimate.js';
 import { readRun, runCard } from './run-input.js';
-import { labPanel, section, table } from './lab-panel.js';
+import { labPanel, section } from './lab-panel.js';
 import { SIM, EXACT, LIMIT, legend, layersLegend, figure, svgButton, getRun, pending, updatingFlag } from './widgets.js';
 import { hw04Shell, STICKY, MEMORY } from './shell.js';
 
-const BOUND = 'var(--m1)', MUTED = 'var(--muted)';
-const BE = 0.4748;                  // Berry–Esseen constant, best known (Shevtsova 2011)
-const KS_MEAN = 0.8687, KS_95 = 1.358;   // mean and 95 % quantile of the Kolmogorov law (√m·D under H₀)
-const KNEE_M = [10000, 100000];
-const P_LIST = [0.5, 0.1, 0.01];
-const SHADE = (i) => `color-mix(in srgb, var(--m1) ${[100, 62, 30][i]}%, var(--muted))`;
-const N_CURVE = [...new Set(Array.from({ length: 49 }, (_, i) => Math.round(10 ** (1 + (3 * i) / 48))))];
+const MUTED = 'var(--muted)';
+const KS_MEAN = 0.8687;   // mean of the Kolmogorov law (√m·D under H₀): the sampling noise of a KS distance is ≈ KS_MEAN/√m
 const num = (x, d = 3) => `${x < 0 ? '−' : ''}${Math.abs(x).toFixed(d)}`;   // with a real minus sign
 
 /** The standardisation of a step model: s ↦ (s − nμ)/(σ√n), and its lattice. */
@@ -110,91 +104,6 @@ function ecdfPanel(model, run, cp) {
   };
 }
 
-/* ---------- 3. Q-Q plot ---------- */
-
-function qqPanel(model, run, cp) {
-  const pts = qqPoints(cp.col, cp.z.map, 2000);
-  const mom = moments(cp.col);
-  const chart = plot({
-    x: { min: -4.2, max: 4.2, title: 'N(0, 1) quantile' }, y: { min: -4.5, max: 4.5, title: 'sample quantile of Zₙ' }, height: 300,
-    layers: [
-      { type: 'line', points: [[-4.2, -4.2], [4.2, 4.2]], color: LIMIT, dash: true, label: 'y = x', hover: false },
-      { type: 'points', points: pts, color: SIM, r: 2, label: 'sample quantile' },
-    ],
-  });
-  return {
-    answer: { text: `${Math.abs(model.skewness / Math.sqrt(cp.n)) > 0.2 || cp.exact > 0.05 ? `At n = ${nice(cp.n)} the points follow the diagonal in the middle but leave it in the tails: the sample is not yet normal.` : `The points lie on the diagonal: the sample of ${nice(run.m)} looks normal at n = ${nice(cp.n)}.`} Skewness ${num(mom.skewness)} (theory ${num(model.skewness / Math.sqrt(cp.n))}), excess kurtosis ${num(mom.exKurtosis)} (theory ${num(model.excessKurtosis / cp.n)}).${model.skewness ? ' A skewed law bends the plot upward at the right end at small n.' : ''}` },
-    body: [
-      ...section(1, 'Quantile against quantile', 'The j-th smallest value against Φ⁻¹((j − ½)/m). On the diagonal = normal. Flat runs are the lattice (many attackers share one value); a bend at the ends is skewness or heavy tails.'),
-      chart,
-    ],
-  };
-}
-
-/* ---------- 4. KS distance against n: the knee ---------- */
-
-function kneePanel(model, runs) {
-  const per = runs.map((r) => ({ m: r.m, rows: r.grid.map((n, c) => { const cp = measure(model, r, c); return { n, D: cp.Dphi, De: cp.Dexact }; }) }));
-  const exactCurve = N_CURVE.map((n) => [n, ksToNormal(model, n).D]);
-  const beCurve = N_CURVE.map((n) => [n, (BE * model.berryEsseenRatio) / Math.sqrt(n)]);
-  const shapes = [{ hollow: false }, { hollow: true }];
-  const chart = plot({
-    x: { log: true, min: 8, max: 12500, ticks: [10, 100, 1000, 10000], title: 'n (systems)' }, y: { log: true, min: 1e-3, max: 0.3, title: 'KS distance to Φ' }, height: 320,
-    layers: [
-      { type: 'line', points: beCurve, color: BOUND, dash: '9 4', label: 'Berry–Esseen bound', end: 'Berry–Esseen' },
-      { type: 'line', points: exactCurve, color: EXACT, label: 'exact sup|Fₙ − Φ|', end: 'exact' },
-      ...per.map((p) => ({ type: 'hline', at: KS_MEAN / Math.sqrt(p.m), color: MUTED, anchor: 'start', text: `noise floor 0.87/√m, m = ${nice(p.m)}` })),
-      // the larger m (hollow, bigger) first, so the smaller m's filled dots stay visible on top
-      ...per.map((p, i) => ({ type: 'points', points: p.rows.map((r) => [r.n, r.D]), color: SIM, r: shapes[i].hollow ? 6.5 : 4, hollow: shapes[i].hollow, label: `measured, m = ${nice(p.m)}` })).reverse(),
-    ],
-  });
-  // where each m stops seeing the theorem: the first n with exact < 95 % noise level
-  const knee = per.map((p) => p.rows.find((r) => ksToNormal(model, r.n).D < KS_95 / Math.sqrt(p.m))?.n ?? null);
-  const rows = per[0].rows.map((r, c) => {
-    const ex = ksToNormal(model, r.n).D;
-    return [nice(r.n), r.D.toFixed(4), per[1].rows[c].D.toFixed(4), ex.toFixed(4), ((BE * model.berryEsseenRatio) / Math.sqrt(r.n)).toFixed(4),
-      ...per.map((p) => (ex > KS_95 / Math.sqrt(p.m) ? el('span', { class: 'ok', text: '✓ visible' }) : el('span', { class: 'muted', text: 'below noise' })))];
-  });
-  return {
-    answer: { text: `The measured distance follows the exact one (≈ ${(100 * ksToNormal(model, 10000).D).toFixed(3)}/√n) down to the noise floor 0.87/√m, then flattens: with m = ${nice(per[0].m)} the CLT error drops below the simulation's resolution ${knee[0] ? `from n = ${nice(knee[0])}` : 'only beyond n = 10 000'}, with m = ${nice(per[1].m)} ${knee[1] ? `from n = ${nice(knee[1])}` : 'only beyond n = 10 000 (it stays visible on the whole grid)'}. ${knee[0] && knee[1] ? 'Ten times more attackers move the knee about ten times further' : 'The more attackers, the further to the right the knee'}: to see the theorem at size n, m must be well above 5n${model.kind === 'bernoulli' && model.p !== 0.5 ? ' (more for a skewed coin, whose CLT error is larger)' : ''}.` },
-    body: [
-      ...section(1, 'The distance to the normal law against n', `Filled points: m = ${nice(per[0].m)}; hollow: m = ${nice(per[1].m)} (the first ${nice(per[0].m)} attackers are the same). Orange: the exact distance, falling like 1/√n (slope −½). Blue: the Berry–Esseen guarantee. Grey: the typical size of pure sampling noise for each m.`),
-      figure(chart, `${model.label()}, seed ${runs[0].seed}.`),
-      el('div', { class: 'row end' }, [svgButton(chart, `clt-knee-${runs[0].seed}`)]),
-      legend([['dot', SIM, 'measured (filled m = 10⁴, hollow m = 10⁵)'], ['line', EXACT, 'exact'], ['dash', BOUND, 'Berry–Esseen'], ['dash', MUTED, 'noise floors']]),
-      ...section(2, 'Per checkpoint', `"visible" when the exact CLT error exceeds the 95 % noise level ${KS_95}/√m, so a simulation of that size can detect it.`),
-      table(['n', `measured, m = ${nice(per[0].m)}`, `measured, m = ${nice(per[1].m)}`, 'exact', 'Berry–Esseen', `error visible at m = ${nice(per[0].m)}?`, `at m = ${nice(per[1].m)}?`], rows),
-    ],
-    rows: per[0].rows.map((r, c) => ({ n: r.n, D_m1e4: r.D, D_m1e5: per[1].rows[c].D, exact: ksToNormal(model, r.n).D, berry_esseen: (BE * model.berryEsseenRatio) / Math.sqrt(r.n), noise_to_exact_m1e4: r.De, noise_to_exact_m1e5: per[1].rows[c].De })),
-  };
-}
-
-/* ---------- 5. Bernoulli at small p (exact only) ---------- */
-
-function bernoulliPanel() {
-  const models = P_LIST.map((p) => modelFrom({ model: 'ber', p }));
-  const curves = models.map((md) => N_CURVE.map((n) => [n, ksToNormal(md, n).D]));
-  const chart = plot({
-    x: { log: true, min: 8, max: 12500, ticks: [10, 100, 1000, 10000], title: 'n (systems)' }, y: { log: true, min: 2e-3, max: 0.7, title: 'exact KS distance to Φ' }, height: 280,
-    layers: [
-      ...curves.map((c, i) => ({ type: 'line', points: c, color: SHADE(i), label: `p = ${P_LIST[i]}`, end: `p = ${P_LIST[i]}` })),
-      { type: 'line', points: N_CURVE.map((n) => [n, 0.399 / Math.sqrt(n)]), color: MUTED, dash: true, thin: true, label: '0.399/√n', hover: false },
-    ],
-  });
-  const at = [10, 100, 1000, 10000];
-  return el('div', { class: 'card' }, [
-    el('h2', { text: 'Bernoulli: the smaller p, the slower the CLT' }),
-    el('p', { html: 'The exact distance between the standardised Bernoulli sum and N(0, 1), computed from the binomial law: no simulation, so no noise floor. All three fall like 1/√n, but a rare-breach coin starts much further away.' }),
-    chart,
-    legend(P_LIST.map((p, i) => ['line', SHADE(i), `Bernoulli(${p})`]).concat([['dash', MUTED, '0.399/√n (Rademacher; under the p = 0.5 line)']])),
-    table(['p', ...at.map((n) => `KS at n = ${nice(n)}`), 'skewness at n = 100', 'Berry–Esseen ρ/σ³'], models.map((md, i) => [String(P_LIST[i]), ...at.map((n) => ksToNormal(md, n).D.toFixed(4)), (md.skewness / 10).toFixed(3), md.berryEsseenRatio.toFixed(2)])),
-    el('details', { class: 'explain' }, [el('summary', { text: 'What am I looking at?' }), el('div', {}, [
-      el('p', { html: 'The skewness of the standardised sum is (1 − 2p)/√(np(1 − p)): for p = 0.01 at n = 100 it is about 1, a visibly lopsided law, and it only fades like 1/√n. The Berry–Esseen factor ρ/σ³ = (p² + (1 − p)²)/√(p(1 − p)) is 1 at p = ½ and about 9.85 at p = 0.01: the rarer the event, the more systems it takes before the normal approximation can be trusted.' }),
-      el('p', { class: 'practice', html: 'Rare breaches (p = 0.01) are better described by the Poisson limit when np stays moderate: at n = 100 the count of breaches is close to Poisson(1), not to a normal law. Using a normal approximation there underestimates the chance of several breaches at once.' }),
-    ])]),
-  ]);
-}
-
 startPage({
   shell: hw04Shell('clt.html'),
   sticky: STICKY,
@@ -209,9 +118,6 @@ startPage({
     const naive = state.bins === 'naive';
     const spec = { model: { model: run.model, p: run.p }, run: { m: run.m, grid: GRID, seed: run.seed, keepPaths: 0 } };
     const got = getRun(spec, redraw, 'main');
-    const kneeSpecs = KNEE_M.map((m) => ({ model: spec.model, run: { ...spec.run, m } }));
-    const knees = kneeSpecs.map((s, i) => getRun(s, redraw, `knee${i}`));
-    const kneeWait = knees.find((k) => !k.result);
     const cp = got.result ? measure(model, got.result, ci) : null;
     const flag = updatingFlag(got);
     const waiting = got.result ? null : pending(got, spec, redraw);
@@ -232,7 +138,7 @@ startPage({
         hints: ['<strong>checkpoint n</strong>: from 10 to 10 000 systems (release the slider to redraw). At n = 10 the lattice is coarse and the fit rough; by 1 000 the bars hug φ.',
           '<strong>bins</strong>: "naive" shows what happens when bins ignore the lattice (a comb), and that the exact law binned the same way shows it too.'],
         flag, waiting, view: () => histogramPanel(model, run, cp, naive),
-        why: 'The CLT is a statement about shape: whatever a single step looks like, the standardised sum looks normal. The histogram is the most direct picture of it; the next panels measure it.',
+        why: 'The CLT is a statement about shape: whatever a single step looks like, the standardised sum looks normal. The histogram is the most direct picture of it; the next panel measures it.',
         notes: [
           'For Rademacher Sₙ takes the values −n, −n + 2, …, n, so Sₙ/√n lives on a lattice of spacing 2/√n. A histogram must respect it: bins of exactly one (or g) lattice points, edges halfway between them. Any other width makes some bins catch one more atom than their neighbours.',
           'Heights are densities (fraction ÷ width), so the area of the bars is 1 and they are directly comparable with φ. The exact dots are the binomial probabilities over the same atoms, divided by the same width (note 02 §3).',
@@ -244,32 +150,10 @@ startPage({
         steps: ['Sort the m standardised values: the ECDF rises by 1/m at each.', 'Draw it with the exact CDF Fₙ and with Φ.', 'Measure the largest vertical gap: the Kolmogorov–Smirnov distance.'],
         flag, waiting, view: () => ecdfPanel(model, run, cp),
         notes: [
-          'The KS distance D = sup |F̂ − Φ| splits in two by the triangle inequality: the error of the theorem, sup |Fₙ − Φ|, and the sampling noise, sup |F̂ − Fₙ|. The second is about 0.87/√m (Kolmogorov). The next-but-one panel shows what happens when the first becomes smaller than the second.',
+          'The KS distance D = sup |F̂ − Φ| splits in two by the triangle inequality: the error of the theorem, sup |Fₙ − Φ|, and the sampling noise, sup |F̂ − Fₙ|. The second is about 0.87/√m (Kolmogorov): with m = 10⁴ attackers, about 0.009, so the theorem\'s error is visible only while it is larger, up to n of a few thousand. That is why m must grow with n.',
           'With ties (many attackers on the same lattice point) the ECDF jumps once per distinct value; the distance is checked just before and just after each jump (KS note, lemma 2).',
         ],
       }),
-      labPanel({
-        id: 'E5-qq', title: 'Q-Q plot against N(0, 1)', name: `E5-qq-${run.model}-${run.seed}`,
-        question: 'Do the quantiles of the attackers\' standardised scores match those of a normal law, in the centre and in the tails?',
-        steps: ['Sort the m values.', 'Plot the j-th against the normal quantile Φ⁻¹((j − ½)/m), thinned to 2 000 points.'],
-        flag, waiting, view: () => qqPanel(model, run, cp),
-        notes: ['The Q-Q plot magnifies the tails, where histograms and CDFs are flat and hide differences. A lattice shows as a staircase along the diagonal (most visible at small n); skewness bends one end away from it.'],
-      }),
-      labPanel({
-        id: 'E5-knee', title: 'Where simulation stops seeing the theorem', name: `E5-knee-${run.model}-${run.seed}`,
-        question: 'How fast does the distance to the normal law shrink with n, and from which n can a simulation of m attackers no longer tell the difference?',
-        steps: [`Simulate m = 10⁴ and m = 10⁵ attackers (${model.label()}, seed ${run.seed}).`, 'At each checkpoint measure the KS distance of the standardised totals to Φ.', 'Draw it with the exact distance sup|Fₙ − Φ|, the Berry–Esseen bound and the noise floor 0.87/√m.'],
-        flag: updatingFlag(knees.find((k) => k.stale)),
-        waiting: kneeWait ? pending(kneeWait, kneeSpecs[knees.indexOf(kneeWait)], redraw) : null,
-        view: () => kneePanel(model, knees.map((k) => k.result)),
-        why: 'This is the reason for the choice of m (note 03 §2): the CLT error ≈ 0.4/√n is visible only while it exceeds the noise ≈ 0.87/√m, i.e. while m ≫ 5n. Past the knee every n looks equally "normal" to the simulation, and only the exact computation can still see the theorem at work.',
-        notes: [
-          'Exact distance: for even n, the atom at 0 has mass P(Sₙ = 0) ≈ √(2/(πn)), and a step function cannot be closer than half a jump to a continuous curve, so sup|Fₙ − Φ| ≥ ≈ 0.399/√n (CLT note, lemma B). The exact values show that this floor is essentially reached.',
-          'Berry–Esseen: sup|Fₙ − Φ| ≤ C·ρ/(σ³√n) with C = 0.4748 (best known constant, Shevtsova 2011; 📌 to verify in the source). It is a guarantee for every step law with a third moment; for Rademacher it is within 20 % of the truth.',
-          'The noise floor 0.8687/√m is the mean of √m·D for a sample from the true law (Kolmogorov distribution); 1.358/√m is its 95 % quantile, used for the "visible" verdict.',
-        ],
-      }),
-      bernoulliPanel(),
     ];
   },
 });

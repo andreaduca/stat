@@ -9,7 +9,6 @@
 
 import { SeededRng } from '../../../assets/js/core/rng.js';
 import { popcount32, geometricGap } from './sampling.js';
-import { beta as betaDraw } from '../../../assets/js/core/samplers.js';
 
 /** Default checkpoints: a geometric grid, so log axes are evenly filled. */
 export const GRID = [10, 30, 100, 300, 1000, 3000, 10000];
@@ -68,10 +67,10 @@ class PathRecorder {
  *              geometric gap (exact in law, ~1/p times fewer draws for small p).
  *  'auto' picks bits for p = ½ and skip otherwise. With 'bits', Rademacher and
  *  Bernoulli ½ from the same seed read the same bits: the two paths are then
- *  exactly Sᴿ = 2Sᴮ − k (the toggle on the Model & paths page). */
+ *  exactly Sᴿ = 2Sᴮ − k. */
 function pickEngine(model, engine) {
   if (engine !== 'auto') return engine;
-  return !model.heterogeneous && model.coin === 0.5 ? 'bits' : 'skip';
+  return model.coin === 0.5 ? 'bits' : 'skip';
 }
 
 export class Simulation {
@@ -96,7 +95,7 @@ export class Simulation {
     this.threshold = threshold;
     this.trackMax = trackMax;
     this.engine = pickEngine(model, engine);
-    if (this.engine === 'bits' && (model.coin !== 0.5 || model.heterogeneous)) throw new Error('the bits engine needs p = ½');
+    if (this.engine === 'bits' && model.coin !== 0.5) throw new Error('the bits engine needs p = ½');
   }
 
   /** Run all m attackers, one after the other from one generator stream, so a
@@ -109,7 +108,6 @@ export class Simulation {
     const S = new Int32Array(m * G);
     const maxS = this.trackMax ? new Int32Array(m * G) : null;
     const hitTime = this.threshold !== null ? new Int32Array(m).fill(-1) : null;
-    const pj = model.heterogeneous ? new Float64Array(m) : null;
     const paths = [];
     const every = Math.max(1, Math.floor(m / 100));
 
@@ -118,18 +116,17 @@ export class Simulation {
       const out = { S, maxS, hitTime, row: j * G, j };
       if (this.engine === 'bits') this.#bits(rng, out, keep);
       else {
-        const p = pj ? (pj[j] = betaDraw(rng, model.alpha, model.beta)) : model.coin;
-        if (this.engine === 'skip') this.#skip(rng, out, keep, p);
-        else this.#naive(rng, out, keep, p);
+        if (this.engine === 'skip') this.#skip(rng, out, keep, model.coin);
+        else this.#naive(rng, out, keep, model.coin);
       }
       if (keep) paths.push({ attacker: j, ...keep.done() });
       if (j % every === 0) onProgress(j / m);
     }
     onProgress(1);
     return {
-      model: { kind: model.kind, p: model.p, alpha: model.alpha ?? null, beta: model.beta ?? null, heterogeneous: !!model.heterogeneous },
+      model: { kind: model.kind, p: model.p },
       m, seed: this.seed, grid, engine: this.engine, threshold: this.threshold,
-      S, maxS, hitTime, pj, paths,
+      S, maxS, hitTime, paths,
     };
   }
 
@@ -251,32 +248,4 @@ export function column(result, c) {
   const G = result.grid.length, out = new Int32Array(result.m);
   for (let j = 0; j < result.m; j++) out[j] = result.S[j * G + c];
   return out;
-}
-
-/** The race between attacker and defender (gambler's ruin), simulated.
- *  Category: simulation. Each race starts at 0; every step is +1 with
- *  probability r (the attacker gains a round) or −1 (the defender wins it); the
- *  race ends at +a (breach) or at −b (the attacker is expelled). The first
- *  `keep` races are recorded step by step for drawing. r generalises the
- *  Rademacher step (r = ½); it belongs to this experiment only.
- *  Exact answers to compare with: exact.js race(r, a, b). [[Gambler's ruin]], note 04 §2.
- *  @returns {{count, breaches, durations: Int32Array, paths: Int32Array[], outcome: Int8Array}} */
-export function simulateRaces({ r, a, b, count, seed, keep = 20 }) {
-  const rng = new SeededRng(seed);
-  const durations = new Int32Array(count), outcome = new Int8Array(count), paths = [];
-  let breaches = 0;
-  for (let i = 0; i < count; i++) {
-    let s = 0, t = 0;
-    const path = i < keep ? [0] : null;
-    while (s < a && s > -b) {
-      s += rng.float() < r ? 1 : -1;
-      t++;
-      if (path) path.push(s);
-    }
-    durations[i] = t;
-    outcome[i] = s >= a ? 1 : -1;
-    if (s >= a) breaches++;
-    if (path) paths.push(Int32Array.from(path));
-  }
-  return { count, breaches, durations, paths, outcome };
 }

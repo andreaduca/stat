@@ -1,7 +1,7 @@
 /* home-page.js — the hw04 home page: the exercise, the modelling decisions,
    the whole homework in one picture (the same 20 attackers drawn as Sₖ, Sₖ/k
-   and Sₖ/√k), the three quantities, the three layers of every plot, and the
-   pages in reading order. The 20 paths are simulated here, synchronously:
+   and Sₖ/√k), the three quantities, the results, and the pages in reading
+   order. The 20 paths are simulated here, synchronously:
    2·10⁵ steps take a few milliseconds. */
 
 import { el, explain, pageLink, pageList } from '../../../assets/js/ui/dom.js';
@@ -51,10 +51,6 @@ function decisions() {
         ['Sₙ', 'systems penetrated, Binomial(n, p)', 'net advantage, 2B − n with B ~ Binomial(n, ½)'],
       ].map((r) => el('tr', {}, r.map((t, i) => el('td', { class: i ? null : 'left', text: t }))))),
     ])]),
-    explain([
-      'The two models are one coin seen two ways. For p = ½, a Rademacher step is R = 2B − 1 for a fair Bernoulli B, so S<sub>n</sub><sup>R</sup> = 2S<sub>n</sub><sup>B</sup> − n: Rademacher is the fair Bernoulli <em>centred</em> (mean 0) and <em>rescaled</em> (variance 1). The "symmetric, zero-mean case" of the assignment is exactly the case without drift.',
-      'The probability is rigorous; the security reading of a step is a modelling choice. Reading −1 as "the defender wins a round" turns the attack into a race between attacker and defender, which is where gambler\'s ruin comes from (Thresholds page).',
-    ]),
   ]);
 }
 
@@ -114,27 +110,13 @@ function quantities() {
   ]);
 }
 
-function layers() {
-  return el('div', { class: 'card' }, [
-    el('h2', { text: 'Three layers on every plot' }),
-    el('ol', {}, [
-      el('li', { html: '<strong>Simulation</strong>: what the m attackers produced (bars and points).' }),
-      el('li', { html: '<strong>Exact</strong>: the true distribution at this finite n. Every quantity is a transformed binomial, so it can be computed exactly (dots).' }),
-      el('li', { html: '<strong>Limit</strong>: what the theorem says happens as n → ∞: a point mass at μ, or the normal density (dashed).' }),
-    ]),
-    legend([['bar', SIM, 'simulation'], ['dot', 'var(--s2)', 'exact'], ['dash', LIMIT, 'limit']]),
-    el('p', { html: 'The gap between simulation and exact is <strong>Monte Carlo noise</strong>; it shrinks like 1/√m. The gap between exact and limit is the <strong>error of the theorem</strong> at this n; it shrinks as n grows. Keeping them apart is the main methodological point of the homework. Without the middle layer, a mismatch could be blamed on either.' }),
-  ]);
-}
-
-/** The results in four lines (default run: Rademacher, m = 10 000, seed 20261028; the pages recompute them). */
 function results() {
   return el('div', { class: 'card' }, [
     el('h2', { text: 'The results in four lines' }),
     el('ul', {}, [
       el('li', { html: '<strong>One law, three slopes.</strong> Var(Sₙ/n<sup>α</sup>) = n<sup>1 − 2α</sup>σ²: measured slopes +0.999, −1.001, −0.001 for Sₙ, Sₙ/n, Sₙ/√n. Only √n keeps the spread fixed.' }),
       el('li', { html: '<strong>LLN.</strong> The fraction of attackers whose average is more than 0.1 from μ falls from 0.758 (n = 10) to none from n = 3 000 on; the exact probability is 1.3·10⁻²³ at n = 10 000, far below what any bound guarantees.' }),
-      el('li', { html: '<strong>CLT.</strong> Sₙ/√n approaches N(0, 1) with an error ≈ 0.4/√n set by the lattice; 10 000 attackers stop seeing that error from n = 1 000, 100 000 from n = 10 000.' }),
+      el('li', { html: '<strong>CLT.</strong> For Rademacher, Sₙ/√n approaches N(0, 1): the largest gap between its CDF and Φ shrinks like 0.4/√n, a limit set by the lattice of possible values.' }),
       el('li', { html: '<strong>Systems and attackers.</strong> Zero drift still reaches every threshold (but with infinite mean time); a 4.6 % chance per attacker becomes 99 % with 100 attackers; correlated systems or unequal attackers stop the average from converging.' }),
     ]),
   ]);
@@ -147,6 +129,6 @@ startPage({
   preserve: true,
   render: ({ state }) => {
     const run = readRun(state);
-    return [el('p', { class: 'notice', text: NOTICE }), exercise(), decisions(), overview(run), quantities(), layers(), results(), pageList(PAGES)];
+    return [el('p', { class: 'notice', text: NOTICE }), exercise(), decisions(), overview(run), quantities(), results(), pageList(PAGES)];
   },
 });

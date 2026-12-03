@@ -65,13 +65,12 @@ hw03/             homework 3 — Caesar vs toy EC-ElGamal on secp256k1
   js/workers/       experiment.js (Caesar experiment), ecdlp.js (the key searches and their experiment)
   js/pages/         shell.js, toykey.js (the shared toy key), toy-dock.js (the input dock), widgets.js, one *-page.js per page
 hw04/             homework 4 — penetration as a random walk: LLN, variance scaling, CLT
-  index.html model.html distributions.html variance.html lln.html clt.html thresholds.html attackers.html essay.html
+  index.html model.html distributions.html lln.html clt.html attackers.html essay.html
   css/hw04.css      the m × n model table, word tables, the step strip, small multiples
   js/core/          the maths, documented for study (numeric functions and samplers now in assets/js/core):
-                    models (Bernoulli, Rademacher, Beta attackers), exact (binomial laws and tails, LLN tail,
-                    exact KS, reflection, hitting times, gambler's ruin), bounds (Chebyshev, Hoeffding,
-                    KL–Chernoff, CLT, sample sizes), estimate (moments, ECDF, KS, Q-Q, χ²), sampling,
-                    simulate (the Monte Carlo engine, and the attacker–defender races)
+                    models (Bernoulli, Rademacher), exact (binomial laws and tails, LLN tail, exact KS,
+                    reflection, expected maximum of m normals), bounds (Chebyshev, Hoeffding, KL–Chernoff, CLT),
+                    estimate (moments, lattice histograms, ECDF, KS), sampling, simulate (the Monte Carlo engine)
   js/workers/sim.js the Web Worker that runs a simulation
   js/pages/         shell.js, run-input.js (the input dock at the bottom of the window), lab-panel.js (experiment frame),
                     widgets.js (plot encoding, worker + cache), one *-page.js per page

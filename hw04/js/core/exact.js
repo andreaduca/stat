@@ -1,9 +1,8 @@
 /* exact.js — the exact finite-n answers the simulations are compared with:
    the law of Sₙ (a relabelled binomial), its tails down to 10⁻³⁰⁰, the LLN
    tail probability, the exact distance between the standardised sum and the
-   normal, the running maximum and hitting times (reflection principle),
-   gambler's ruin, the expected maximum of m normals, and the Beta-binomial
-   law of heterogeneous attackers.
+   normal, the running maximum (reflection principle), and the expected
+   maximum of m normals.
    On every plot these form the middle layer: simulation ↔ EXACT ↔ limit.
    The gap simulation–exact is Monte Carlo noise; exact–limit is the error of
    the theorem at this n (note 01 §4). Pure functions, no DOM. */
@@ -172,42 +171,6 @@ export function probMaxAtLeast(model, n, a) {
   return Math.min(1, 2 * above + probTotal(model, n, a));
 }
 
-/** P(Tₐ = n): the first time the score reaches a is exactly step n.
- *  Category: exact distribution.
- *  Rademacher (hitting-time theorem): (a/n)·P(Sₙ = a).
- *  Bernoulli: the a-th success at step n, a negative binomial:
- *  C(n − 1, a − 1) pᵃ (1 − p)ⁿ⁻ᵃ.
- *  Reference (§8.1): Rademacher a = 3: 0.125, 0.09375, 0.0703125 for n = 3, 5, 7;
- *  Bernoulli(0.1), a = 3: P(T = 30) = 0.0236088. */
-export function hitTimePmf(model, a, n) {
-  if (n < a) return 0;
-  if (model.kind === 'bernoulli') {
-    const p = model.p;
-    return Math.exp(lnChoose(n - 1, a - 1) + a * Math.log(p) + (n - a) * Math.log1p(-p));
-  }
-  return (a / n) * probTotal(model, n, a);
-}
-
-/** P(Tₐ > n) = P(Mₙ < a): still no breach after n steps.
- *  Rademacher: P(−a ≤ Sₙ ≤ a − 1), summed directly (it is small for large n).
- *  Asymptotically ≈ a√(2/(πn)): it decays like n^(−1/2), so slowly that
- *  E[Tₐ] = Σ P(Tₐ > n) diverges — "certain, but with infinite expected time"
- *  ([[First passage and the reflection principle]] theorems 1–2).
- *  Reference (§8.1): a = 1: 0.079589 (n = 100), 0.025225 (1 000), 0.0079786 (10⁴). */
-export function hitTimeSurvival(model, a, n) {
-  if (model.kind === 'bernoulli') return Math.exp(logLowerTail(n, model.p, a - 1));
-  let s = 0;
-  for (let k = Math.ceil((n - a) / 2); k <= Math.floor((n + a - 1) / 2); k++) s += Math.exp(logBinomPmf(k, n, 0.5));
-  return Math.min(1, s);
-}
-
-/** The large-n approximation of P(Tₐ > n) for the symmetric walk: a√(2/(πn)). */
-export const hitTimeSurvivalAsymptotic = (a, n) => a * Math.sqrt(2 / (Math.PI * n));
-
-/** Bernoulli(p) hitting time of level a: mean a/p and variance a(1 − p)/p².
- *  It is a sum of a independent Geometric(p) waits. [[First passage…]] lemma 2. */
-export const hitTimeMoments = (p, a) => ({ mean: a / p, variance: (a * (1 - p)) / (p * p) });
-
 /** P(at least one of m independent attackers succeeds) = 1 − (1 − q)ᵐ.
  *  Category: exact (independence). Computed as −expm1(m·ln(1 − q)) so that
  *  q = 10⁻¹² and m = 10 still give 10⁻¹¹ and not 0.
@@ -215,29 +178,6 @@ export const hitTimeMoments = (p, a) => ({ mean: a / p, variance: (a * (1 - p)) 
 export const atLeastOne = (q, m) => (q >= 1 ? 1 : -Math.expm1(m * Math.log1p(-q)));
 
 /* ---------- the race between attacker and defender ---------- */
-
-/** Gambler's ruin. Steps +1 with probability r, −1 with 1 − r, from 0;
- *  the game stops at +a (breach) or at −b (the attacker is expelled).
- *  Category: exact (first-step analysis, [[Gambler's ruin]] theorems 1–2).
- *  P(breach): fair r = ½ → b/(a + b);  otherwise, with s = (1 − r)/r,
- *  (1 − sᵇ)/(1 − s^(a+b)).
- *  E[duration]: fair → ab;  otherwise, from i = b on {0, …, N = a + b},
- *  i/(q − r) − (N/(q − r))·(1 − sⁱ)/(1 − sᴺ) with q = 1 − r.
- *  Reference (§8.1): r = ½, a = 5, b = 10 → 2/3 and 50; a = b = 10: r = 0.55 → 0.8814995,
- *  r = 0.45 → 0.1185005. A small edge per step becomes a large edge per race. */
-export function race(r, a, b) {
-  if (Math.abs(r - 0.5) < 1e-12) return { breach: b / (a + b), duration: a * b };
-  const q = 1 - r, s = q / r, N = a + b;
-  const reach = (i) => (1 - s ** i) / (1 - s ** N);
-  return { breach: reach(b), duration: b / (q - r) - (N / (q - r)) * reach(b) };
-}
-
-/** With no lower barrier and a disadvantaged attacker (r < ½), the probability
- *  of EVER climbing a levels is (r/(1 − r))ᵃ; with r ≥ ½ it is 1.
- *  Category: exact ([[Gambler's ruin]], corollary). It is the formula of
- *  Nakamoto's double-spend race (note 05 §4).
- *  Reference (§8.1): r = 0.1, a = 5 → 1.69351e−5; r = 0.3, a = 5 → 0.0144583. */
-export const catchUp = (r, a) => (r >= 0.5 ? 1 : (r / (1 - r)) ** a);
 
 /* ---------- the luckiest of m attackers ---------- */
 
@@ -263,9 +203,3 @@ const lnBeta = (x, y) => lnGamma(x) + lnGamma(y) - lnGamma(x + y);
 /* the Beta(α, β) density moved to assets/js/core/numeric.js (Dec 2026, shared with hw08). Here it is the
    large-n limit of the histogram of Sₙ/n when each attacker has its own pⱼ ~ Beta(α, β): Sₙ/n → pⱼ. */
 export { betaPdf } from '../../../assets/js/core/numeric.js';
-
-/** P(Sₙ = k) for heterogeneous attackers: the Beta-binomial law
- *  C(n, k)·B(k + α, n − k + β)/B(α, β) (average of Binomial(n, p) over p ~ Beta).
- *  Category: exact distribution (the exact layer of the Beta histograms). */
-export const betaBinomialPmf = (k, n, a, b) =>
-  (k < 0 || k > n ? 0 : Math.exp(lnChoose(n, k) + lnBeta(k + a, n - k + b) - lnBeta(a, b)));

@@ -1,18 +1,18 @@
 /* model-page.js — the Model & paths page (E1): the step model in use, the
    trajectory explorer (up to 50 attackers drawn as Sₖ, Sₖ/k and Sₖ/√k with
    their envelopes and the LLN band), the first 50 systems revealed one step at
-   a time, and the same random bits read under both models. The paths are the
+   a time. The paths are the
    first attackers of the run every other page uses (same seed, same stream),
    simulated here directly: 50 × 10⁴ steps take milliseconds. */
 
 import { el, explain, field, facts } from '../../../assets/js/ui/dom.js';
 import { startPage } from '../../../assets/js/ui/page.js';
 import { plot } from '../../../assets/js/ui/plot.js';
-import { modelFrom, StepModel } from '../core/models.js';
+import { modelFrom } from '../core/models.js';
 import { Simulation } from '../core/simulate.js';
 import { llnTail } from '../core/exact.js';
 import { readRun, runCard } from './run-input.js';
-import { labPanel, section, table } from './lab-panel.js';
+import { labPanel, section } from './lab-panel.js';
 import { SIM, LIMIT, legend, figure, svgButton } from './widgets.js';
 import { hw04Shell, STICKY, MEMORY } from './shell.js';
 
@@ -55,7 +55,7 @@ function modelCard(model) {
       ber
         ? 'Bernoulli: every probe either penetrates the system (1) or fails (0), independently, with the same probability p. The total Sₙ counts the systems penetrated. Its mean grows like np, while its spread grows only like √(np(1 − p)), so at large n the total is almost a straight line of slope p.'
         : 'Rademacher: every step is a fair ±1, the attacker gaining or losing a round. There is no drift (μ = 0), so the total does not grow on average; it wanders, and how far it wanders (about √n) is the whole story.',
-      'Rademacher is the fair Bernoulli centred and rescaled: R = 2B − 1, hence Sₙᴿ = 2Sₙᴮ − n. The last panel of this page shows it on the very same random bits.',
+      'Rademacher is the fair Bernoulli centred and rescaled: R = 2B − 1, hence Sₙᴿ = 2Sₙᴮ − n: every result for one model translates into the other, except that Rademacher has mean 0.',
     ]),
   ]);
 }
@@ -223,58 +223,12 @@ function stepper(model, run, K) {
   ]);
 }
 
-/* ---------- the same bits under both models ---------- */
-
-function sameBits(run, view, patch) {
-  const COUNT = 5, KSHOW = 200;
-  const rad = simulatePaths(new StepModel({ kind: 'rademacher' }), run.seed, COUNT);
-  const ber = simulatePaths(new StepModel({ kind: 'bernoulli', p: 0.5 }), run.seed, COUNT);
-  const holder = el('div');
-  let as = view.bits === 'ber' ? 'ber' : 'rad';
-  const draw = () => {
-    const src = as === 'ber' ? ber : rad;
-    const paths = src.paths.map((p) => Array.from(p.k).map((k, i) => [k, p.S[i]]).filter(([k]) => k <= KSHOW));
-    const ys = as === 'ber' ? { min: 0, max: KSHOW * 0.65 } : { min: -40, max: 40 };
-    const firstBits = Array.from({ length: 24 }, (_, i) => rad.paths[0].S[i + 1] - rad.paths[0].S[i] > 0 ? 1 : 0);
-    const checks = rad.paths.map((p, j) => {
-      const r = p.S[p.k.indexOf(KSHOW)], b = ber.paths[j].S[ber.paths[j].k.indexOf(KSHOW)];
-      return [`attacker ${j + 1}`, String(b), String(r), `2·${b} − ${KSHOW} = ${2 * b - KSHOW}`, 2 * b - KSHOW === r ? '✓' : '✗'];
-    });
-    holder.replaceChildren(
-      el('div', { class: 'bits' }, [
-        el('div', { class: 'small muted', text: 'attacker 1, first 24 random bits' }),
-        el('div', { class: 'strip' }, firstBits.map((b) => el('span', { class: `cell ${b ? 'up' : 'down'}`, text: as === 'ber' ? String(b) : b ? '+1' : '−1' }))),
-      ]),
-      plot({
-        x: { min: 0, max: KSHOW, title: 'k' }, y: { ...ys, title: as === 'ber' ? 'Sₖ (Bernoulli ½)' : 'Sₖ (Rademacher)' }, height: 200,
-        layers: [
-          ...(as === 'ber' ? [{ type: 'line', points: [[0, 0], [KSHOW, KSHOW / 2]], color: LIMIT, label: 'mean k/2' }] : [{ type: 'hline', at: 0, color: LIMIT, dash: false }]),
-          { type: 'paths', paths, color: SIM, label: 'attacker', names: src.paths.map((p) => `attacker ${p.attacker + 1}`) },
-        ],
-      }),
-      table(['', `Sᴮ at k = ${KSHOW}`, `Sᴿ at k = ${KSHOW}`, '2Sᴮ − k', 'equal?'], checks),
-    );
-  };
-  draw();
-  return el('div', { class: 'card' }, [
-    el('h2', { text: 'Rademacher = 2 × Bernoulli(½) − 1, on the same bits' }),
-    el('p', { html: 'The simulation turns 32-bit random words into steps, one bit per step. Here the <em>same</em> bits are read twice: bit 1 as a success (Bernoulli ½: score 1) or as a gain (Rademacher: +1), bit 0 as a failure (0) or a loss (−1).' }),
-    el('div', { class: 'radio-row', role: 'radiogroup', 'aria-label': 'read the bits as' }, [['ber', 'read as Bernoulli(½)'], ['rad', 'read as Rademacher']].map(([v, t]) =>
-      el('label', {}, [el('input', { type: 'radio', name: 'bits', checked: as === v, onchange: () => { as = v; patch({ bits: v === 'rad' ? null : v }); draw(); } }), t]))),
-    holder,
-    explain([
-      'Switch between the two readings: the paths keep their shape, but the Bernoulli staircase climbs along k/2, while the Rademacher zig-zag stays around 0 at twice the height. Subtracting the drift and doubling turns one into the other exactly: Sₖᴿ = 2Sₖᴮ − k. The table checks it at k = 200.',
-      'This panel always uses p = ½, whatever model is chosen above: the identity only holds for a fair coin. It is why the "symmetric, zero-mean case" of the assignment is the Bernoulli case with its drift removed. Every result for one model translates into the other by this affine map.',
-    ]),
-  ]);
-}
-
 startPage({
   shell: hw04Shell('model.html'),
   sticky: STICKY,
   memory: MEMORY,
   preserve: true,
-  render: ({ state, update, patch }) => {
+  render: ({ state, update }) => {
     const run = readRun(state);
     const model = modelFrom(run);
     const view = {
@@ -282,14 +236,12 @@ startPage({
       kmax: pick(state.kmax, KMAX_CHOICES, N_MAX),
       xs: state.xs,
       eps: Math.min(0.5, Math.max(0.005, Number(state.eps) || (run.model === 'ber' ? 0.05 : 0.1))),
-      bits: state.bits,
     };
     return [
       runCard(run, update),
       modelCard(model),
       explorer(model, run, view, update),
       stepper(model, run, view.paths),
-      sameBits(run, view, patch),
     ];
   },
 });

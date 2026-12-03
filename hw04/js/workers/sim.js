@@ -12,7 +12,7 @@ self.onmessage = ({ data }) => {
     const sim = new Simulation({ ...data.run, model: modelFrom(data.model) });
     const result = sim.run((value) => self.postMessage({ type: 'progress', value }));
     // hand the big arrays over instead of copying them
-    const buffers = [result.S, result.maxS, result.hitTime, result.pj].filter(Boolean).map((a) => a.buffer);
+    const buffers = [result.S, result.maxS, result.hitTime].filter(Boolean).map((a) => a.buffer);
     self.postMessage({ type: 'done', result }, buffers);
   } catch (e) {
     self.postMessage({ type: 'error', message: e.message });

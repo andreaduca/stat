@@ -29,7 +29,6 @@ table.data.prose td.eq { font-family: var(--mono); white-space: nowrap; }
 .strip .cell.up   { background: color-mix(in srgb, var(--s1) 22%, var(--panel)); border-color: var(--s1); color: var(--ink); }
 .strip .cell.down { background: color-mix(in srgb, var(--s2) 18%, var(--panel)); border-color: var(--s2); color: var(--ink); }
 .strip .cell.now  { outline: 2px solid var(--ink); outline-offset: 1px; }
-.bits { margin-top: 8px; }
 .prose-facts .facts .v { font-family: var(--sans); }
 .chart .p-shade { opacity: .16; }
 

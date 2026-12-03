@@ -1,9 +1,9 @@
-/* distributions-page.js — the Distributions page (E2): histograms of Sₙ,
-   Sₙ/n and Sₙ/√n across the m attackers at each checkpoint, each with its
-   exact law and its limit (the three layers); one large panel per quantity
-   with a slider over n; the Bernoulli drift of raw Sₙ/√n against the centred
-   version; and the moments against theory. One simulation (in the worker)
-   feeds every panel. */
+/* distributions-page.js — the three quantities page (E2, E3): histograms of
+   Sₙ, Sₙ/n and Sₙ/√n across the m attackers at each checkpoint, each with its
+   exact law and its limit; the same with n on a slider; their variances
+   against n on log-log axes (slopes +1, −1, 0) and a slider for the exponent α
+   in Sₙ/n^α, showing why √n; and the Bernoulli drift of raw Sₙ/√n against the
+   centred version. One simulation (in the worker) feeds every panel. */
 
 import { el, field } from '../../../assets/js/ui/dom.js';
 import { nice } from '../../../assets/js/ui/format.js';
@@ -12,11 +12,11 @@ import { plot, short } from '../../../assets/js/ui/plot.js';
 import { modelFrom } from '../core/models.js';
 import { GRID, column } from '../core/simulate.js';
 import { lawOfTotal } from '../core/exact.js';
-import { normPdf } from '../../../assets/js/core/numeric.js';
-import { moments, scaleMoments, atoms, latticeHistogram, gofToExact, batchSE } from '../core/estimate.js';
+import { normPdf, linFit } from '../../../assets/js/core/numeric.js';
+import { moments, scaleMoments, atoms, latticeHistogram } from '../core/estimate.js';
 import { readRun, runCard } from './run-input.js';
 import { labPanel, section, table, verdict } from './lab-panel.js';
-import { SIM, EXACT, LIMIT, layersLegend, svgButton, getRun, pending, updatingFlag } from './widgets.js';
+import { SIM, EXACT, LIMIT, legend, figure, layersLegend, svgButton, getRun, pending, updatingFlag } from './widgets.js';
 import { hw04Shell, STICKY, MEMORY } from './shell.js';
 
 const DECADES = [10, 100, 1000, 10000];
@@ -34,8 +34,7 @@ const QUANTITIES = [
 function checkpoint(res, model, c) {
   const n = res.grid[c], col = column(res, c);
   const at = atoms(col), law = lawOfTotal(model, n);
-  return { n, col, at, law, mom: moments(col), gof: gofToExact(at, law),
-    seSkew: batchSE(col, (v) => moments(v).skewness), seKurt: batchSE(col, (v) => moments(v).exKurtosis) };
+  return { n, col, at, law, mom: moments(col) };
 }
 
 /** The x range of a row, shared by its cells so the eye can compare widths. */
@@ -157,7 +156,7 @@ function drift(bmodel, bres, run, own) {
       own ? null : el('p', { class: 'small muted', html: `The step model above is Rademacher, which has no drift, so this panel runs its own Bernoulli(${p}) simulation with the same m = ${nice(run.m)} and seed ${run.seed}.` }),
       ...section(1, 'Raw Sₙ/√n', `Each histogram has the same width (σ = ${sd.toFixed(3)}), but the centre p√n runs to the right: no limiting distribution.`),
       rawCells,
-      ...section(2, 'Centred (Sₙ − np)/√n', `Subtract the mean first and the histograms stop moving: they settle on N(0, p(1 − p)) (dashed). ${p < 0.2 ? 'For small p the left side is cut off at −p√n at small n (no fewer than 0 penetrations): the skewness the CLT page measures.' : ''}`),
+      ...section(2, 'Centred (Sₙ − np)/√n', `Subtract the mean first and the histograms stop moving: they settle on N(0, p(1 − p)) (dashed). ${p < 0.2 ? 'For small p the left side is cut off at −p√n at small n (no fewer than 0 penetrations): the skewness that slows the CLT for a rare-event coin.' : ''}`),
       cenCells,
       layersLegend({ limit: `N(0, ${+bmodel.variance.toPrecision(3)}) for the centred version` }),
     ],
@@ -165,50 +164,110 @@ function drift(bmodel, bres, run, own) {
   };
 }
 
-/* ---------- E2d: moments against theory ---------- */
+/* ---------- the variance: moments of Sₙ at every checkpoint (Var(Sₙ/c) = Var(Sₙ)/c²) ---------- */
 
-function momentRows(model, cps, q, m) {
-  const zAbs = [];
-  const rows = cps.map((cp) => {
-    const n = cp.n, sc = n ** q.alpha, s = scaleMoments(cp.mom, sc);
-    const kn = model.excessKurtosis / n;
-    const th = { mean: (n * model.mean) / sc, variance: (n * model.variance) / (sc * sc), skew: model.skewness / Math.sqrt(n), kurt: kn };
-    const seVarTh = th.variance * Math.sqrt(2 / (m - 1) + kn / m);
-    const z = {
-      mean: s.seMean > 0 ? (s.mean - th.mean) / s.seMean : 0,
-      variance: (s.variance - th.variance) / seVarTh,
-      skew: (cp.mom.skewness - th.skew) / cp.seSkew,
-      kurt: (cp.mom.exKurtosis - th.kurt) / cp.seKurt,
-    };
-    zAbs.push(...Object.values(z).filter(Number.isFinite).map(Math.abs));
-    return { n, s, th, z, gof: cp.gof, mom: cp.mom, seSkew: cp.seSkew, seKurt: cp.seKurt };
+/** A signed number with a real minus sign: +0.999, −1.001. */
+const signed = (x, d) => `${x >= 0 ? '+' : '−'}${Math.abs(x).toFixed(d)}`;
+const SERIES = [
+  { alpha: 0, label: 'Var Sₙ', color: 'var(--m1)', slope: 1 },
+  { alpha: 1, label: 'Var(Sₙ/n)', color: 'var(--m2)', slope: -1 },
+  { alpha: 0.5, label: 'Var(Sₙ/√n)', color: 'var(--m3)', slope: 0 },
+];
+const X_AXIS = { log: true, min: 8, max: 12500, ticks: [10, 100, 1000, 10000], title: 'n (systems)' };
+
+
+/** The measured variance of Sₙ/n^α with its standard error, and the theory nσ²/n^{2α}. */
+function varianceSeries(model, cps, alpha) {
+  return cps.map(({ n, mom }) => {
+    const s = scaleMoments(mom, n ** alpha);
+    return { n, v: s.variance, se: s.seVar, th: (n * model.variance) / n ** (2 * alpha) };
   });
-  return { rows, zAbs };
 }
 
-function momentsPanel(model, run, cps, qid, update) {
-  const q = QUANTITIES.find((x) => x.id === qid) ?? QUANTITIES[0];
-  const { rows, zAbs } = momentRows(model, cps, q, run.m);
-  const bad = zAbs.filter((z) => z > 3).length, gofBad = rows.filter((r) => r.gof.p <= 0.001).length, tested = rows.filter((r) => r.gof.df > 0).length;
-  const f = (x) => short(x), zf = (z) => (Number.isFinite(z) ? (z >= 0 ? '+' : '') + z.toFixed(2) : '—');
+/** Least-squares slope of log₁₀ Var against log₁₀ n. */
+const fit = (rows) => {
+  const ok = rows.filter((r) => r.v > 0);   // a run of a few attackers can have zero spread at small n
+  return ok.length > 2 ? linFit(ok.map((r) => Math.log10(r.n)), ok.map((r) => Math.log10(r.v))) : { slope: NaN, slopeSE: NaN, r2: NaN, intercept: NaN };
+};
+
+/* ---------- E3: the variance under the three normalisations ---------- */
+
+function threeVariances(model, run, cps) {
+  const data = SERIES.map((q) => ({ q, rows: varianceSeries(model, cps, q.alpha) }));
+  const fits = data.map(({ rows }) => fit(rows));
+  const ns = Array.from({ length: 41 }, (_, i) => 10 ** (1 + (3 * i) / 40));
+  const chart = plot({
+    x: X_AXIS, y: { log: true, title: 'variance across attackers' }, height: 300,
+    layers: data.flatMap(({ q, rows }) => [
+      { type: 'line', points: ns.map((n) => [n, (n * model.variance) / n ** (2 * q.alpha)]), color: q.color, dash: true, thin: true, hover: false, end: `slope ${q.slope ? signed(q.slope, 0) : '0'}` },
+      { type: 'points', points: rows.map((r) => [r.n, r.v]), err: rows.map((r) => [r.n, r.v - 2 * r.se, r.v + 2 * r.se]), color: q.color, label: q.label },
+    ]),
+    label: 'log-log plot of the variance of the three quantities against n, with theory lines of slope +1, −1 and 0',
+  });
+  const ok = fits.map((f, i) => Math.abs(f.slope - SERIES[i].slope) <= Math.max(0.05, 3 * f.slopeSE));
   return {
     answer: {
-      ok: bad <= 1 && gofBad === 0,
-      text: `${zAbs.length - bad} of ${zAbs.length} z-scores lie within ±3 (about 1 in 370 would fall outside by chance), and the χ² test against the exact law of Sₙ gives p > 0.001 at ${tested - gofBad} of ${tested} checkpoints${tested < rows.length ? ` (${rows.length - tested} have too few attackers for the test)` : ''}. ${bad <= 1 && gofBad === 0 ? 'The simulation reproduces the theory within its own noise.' : 'Some values are outside their range: try another seed before suspecting the code; with many checks, a few misses are expected.'}`,
+      ok: ok.every(Boolean),
+      text: `Fitted log-log slopes: <strong>${fits.map((f, i) => `${SERIES[i].label} ${signed(f.slope, 3)}`).join(', ')}</strong> (theory +1, −1, 0). Dividing by n kills the spread, dividing by √n freezes it at σ² = ${+model.variance.toPrecision(3)}, not dividing at all lets it grow in proportion to n.` +
+        (run.m < 1000 ? ` With only m = ${run.m} attackers each variance is uncertain by about √(2/m) = ${Math.round(100 * Math.sqrt(2 / run.m))} %, so these slopes are rough.` : ''),
     },
     body: [
-      ...section(1, `Mean and variance of ${q.label}`, `Theory: mean nμ/n<sup>α</sup>, variance nσ²/n<sup>2α</sup> with α = ${q.alpha}. z = (measured − theory)/SE: within ±3 means "agrees".`),
-      table(['n', 'mean', 'theory', 'z', 'variance', 'theory', 'z'], rows.map((r) => [nice(r.n), `${f(r.s.mean)} ± ${f(r.s.seMean)}`, f(r.th.mean), zf(r.z.mean), `${f(r.s.variance)} ± ${f(r.s.seVar)}`, f(r.th.variance), zf(r.z.variance)])),
-      ...section(2, 'Shape: skewness and excess kurtosis', 'These do not depend on the scaling, so they are the same for all three quantities. Theory: γ/√n and κ/n, both → 0, the values of a normal law.'),
-      table(['n', 'skewness', 'theory', 'z', 'excess kurtosis', 'theory', 'z', 'χ² vs exact: p', ''], rows.map((r) => [nice(r.n), `${r.mom.skewness.toFixed(4)}${Number.isFinite(r.seSkew) ? ` ± ${short(r.seSkew)}` : ''}`, r.th.skew.toFixed(4), zf(r.z.skew), `${r.mom.exKurtosis.toFixed(4)}${Number.isFinite(r.seKurt) ? ` ± ${short(r.seKurt)}` : ''}`, r.th.kurt.toFixed(4), zf(r.z.kurt),
-        r.gof.df ? `${r.gof.p < 0.001 ? '< 0.001' : r.gof.p.toFixed(3)} (${r.gof.df} df)` : '— (too few attackers)', r.gof.df ? verdict(r.gof.p > 0.001, 'fits', 'check') : ''])),
+      ...section(1, 'Variance against n, log-log', 'Points are the measured variances across the m attackers, with bars at ±2 standard errors (about the size of the dots at m = 10⁴); dashed lines are nσ²/n<sup>2α</sup>. On log-log axes a power of n is a straight line, and its exponent is the slope.'),
+      figure(chart, `${model.label()}, m = ${nice(run.m)}, seed ${run.seed}.`),
+      el('div', { class: 'row end' }, [svgButton(chart, `variance-${run.model}-${run.seed}`)]),
+      legend([...SERIES.map((q) => ['dot', q.color, `${q.label} (measured ± 2 SE)`]), ['dash', 'var(--muted)', 'theory nσ²/n^(2α)']]),
+      ...section(2, 'Fitted slopes', 'A least-squares line through the seven points (log₁₀ Var against log₁₀ n). The intercept 10^a estimates σ², the same for all three.'),
+      table(['quantity', 'α', 'slope fitted', 'theory', 'R²', 'σ² from intercept', ''], data.map(({ q }, i) => [q.label, String(q.alpha),
+        `${signed(fits[i].slope, 4)} ± ${fits[i].slopeSE.toFixed(4)}`, q.slope ? signed(q.slope, 0) : '0', fits[i].r2.toFixed(5),
+        `${short(10 ** fits[i].intercept)} (σ² = ${short(model.variance)})`, verdict(ok[i], 'agrees', 'off')])),
     ],
-    rows: rows.map((r) => ({ n: r.n, quantity: q.label, mean: r.s.mean, se_mean: r.s.seMean, mean_theory: r.th.mean, z_mean: r.z.mean, variance: r.s.variance, se_variance: r.s.seVar, variance_theory: r.th.variance, z_variance: r.z.variance,
-      skewness: r.mom.skewness, skewness_theory: r.th.skew, excess_kurtosis: r.mom.exKurtosis, kurtosis_theory: r.th.kurt, chi2_p: r.gof.p })),
-    summary: { model: model.label(), m: run.m, seed: run.seed, quantity: q.label },
-    control: field('quantity', el('select', { onchange: (e) => update({ q: e.target.value === 'S' ? null : e.target.value }) },
-      QUANTITIES.map((x) => el('option', { value: x.id, text: x.label, selected: x.id === q.id })))),
+    rows: cps.flatMap((cp, c) => data.map(({ q, rows }) => ({ n: cp.n, quantity: q.label, alpha: q.alpha, variance: rows[c].v, se: rows[c].se, theory: rows[c].th }))),
+    summary: { model: model.label(), m: run.m, seed: run.seed, slopes: fits.map((f, i) => ({ quantity: SERIES[i].label, slope: f.slope, se: f.slopeSE, r2: f.r2 })) },
   };
+}
+
+/* ---------- the α slider ---------- */
+
+function alphaPanel(model, run, cps, state, patch, flag) {
+  let alpha = Math.min(1.5, Math.max(0, Number(state.alpha ?? 0.5)));
+  const holder = el('div');
+  const readout = el('span', { class: 'eq' });
+  const draw = () => {
+    const rows = varianceSeries(model, cps, alpha), f = fit(rows), pred = 1 - 2 * alpha;
+    const ns = Array.from({ length: 41 }, (_, i) => 10 ** (1 + (3 * i) / 40));
+    readout.textContent = `α = ${alpha.toFixed(2)}`;
+    const regime = alpha < 0.5 - 1e-9
+      ? `<strong>α < ½: the variance grows like n<sup>${pred.toFixed(2)}</sup>.</strong> The spread explodes; there is no limit law.`
+      : alpha > 0.5 + 1e-9
+        ? `<strong>α > ½: the variance shrinks like n^${pred.toFixed(2)}.</strong> Everything collapses onto ${alpha === 1 ? 'μ' : 'one value'}: a limit exists but it is a point, carrying no information about the fluctuations.`
+        : '<strong>α = ½: the variance stays at σ² for every n.</strong> This is the only exponent with a limit that is neither infinite nor a single point: the normal law of the CLT.';
+    holder.replaceChildren(
+      el('div', { class: 'row' }, [
+        el('span', { html: `predicted slope 1 − 2α = <strong>${signed(pred, 2)}</strong> · fitted <strong>${signed(f.slope, 3)} ± ${f.slopeSE.toFixed(3)}</strong>` }),
+        Math.abs(alpha - 0.5) < 1e-9 ? el('span', { class: 'badge stable', text: '★ the only stable scaling' }) : null,
+      ]),
+      plot({
+        x: X_AXIS, y: { log: true, title: `Var(Sₙ/n^${alpha.toFixed(2)})`, min: Math.min(...rows.map((r) => r.th)) / 3, max: Math.max(...rows.map((r) => r.th)) * 3 }, height: 260,
+        layers: [
+          { type: 'line', points: ns.map((n) => [n, (n * model.variance) / n ** (2 * alpha)]), color: LIMIT, dash: true, label: 'theory nσ²/n^(2α)' },
+          { type: 'points', points: rows.map((r) => [r.n, r.v]), err: rows.map((r) => [r.n, r.v - 2 * r.se, r.v + 2 * r.se]), color: SIM, label: 'measured' },
+        ],
+      }),
+      el('p', { class: 'small', html: regime }),
+    );
+  };
+  const input = el('input', { type: 'range', min: 0, max: 1.5, step: 0.05, value: String(alpha), 'aria-label': 'exponent α',
+    oninput: (e) => { alpha = Number(e.target.value); patch({ alpha: alpha === 0.5 ? null : alpha }); draw(); } });
+  draw();
+  return el('div', { class: `card lab${flag ? ' is-stale' : ''}` }, [
+    flag,
+    el('h2', { text: 'Why √n? Slide the exponent' }),
+    el('p', { html: 'Sₙ/n<sup>α</sup> for any α between 0 and 1.5, from the same simulation. Var(Sₙ/n<sup>α</sup>) = n<sup>1 − 2α</sup>σ²: the slope of the line is 1 − 2α, positive below ½, negative above.' }),
+    el('div', { class: 'row' }, [field('exponent α', input), readout,
+      ...[0, 0.5, 1].map((a) => el('button', { type: 'button', class: 'mini', text: `α = ${a}`, onclick: () => { alpha = a; input.value = String(a); patch({ alpha: a === 0.5 ? null : a }); draw(); } }))]),
+    holder,
+    legend([['dot', SIM, 'measured ± 2 SE'], ['dash', LIMIT, 'theory']]),
+  ]);
 }
 
 startPage({
@@ -234,7 +293,6 @@ startPage({
     const bGot = own ? got : getRun(bSpec, redraw, 'drift');
     const bModel = modelFrom(bSpec.model);
 
-    const mom = ready ? momentsPanel(model, run, cps, state.q, update) : null;
     return [
       runCard(run, update),
       labPanel({
@@ -255,6 +313,24 @@ startPage({
       }),
       ready ? slider(model, run, cps, state, patch, updatingFlag(got)) : null,
       labPanel({
+        id: 'E3', title: 'The variance under the three normalisations', name: `E3-${run.model}-${run.seed}`,
+        question: 'How does the variance of Sₙ, Sₙ/n and Sₙ/√n across the attackers change as n grows, and why do the three behave so differently?',
+        steps: [
+          `Simulate m = ${nice(run.m)} attackers (${model.label()}) and record Sₙ at n = ${GRID.map(nice).join(', ')}.`,
+          'At each n compute the sample variance of Sₙ across the attackers, and its standard error.',
+          'Divide by n² and by n to get the variances of Sₙ/n and Sₙ/√n; plot all three against n on log-log axes and fit a line to each.',
+        ],
+        flag: updatingFlag(got), waiting,
+        view: () => threeVariances(model, run, cps),
+        why: 'This one plot answers "the behaviour of the variance under the different normalisations": the three slopes are +1, −1 and 0 because Var(Sₙ/n<sup>α</sup>) = n<sup>1 − 2α</sup>σ², for any step with finite variance.',
+        notes: [
+          'Var(Sₙ) = nσ² because the steps are independent: variances of independent terms add (Expectation and variance of sums, lemma 3). Dividing by c divides the variance by c², so Var(Sₙ/n<sup>α</sup>) = n<sup>1 − 2α</sup>σ². Taking logs: log Var = (1 − 2α) log n + log σ², a line with slope 1 − 2α and intercept log σ².',
+          'The standard error of a variance is σ²·√(2/(m − 1) + κ/m), with κ the excess kurtosis: relatively ≈ √(2/m), 1.4 % at m = 10⁴. On a log axis that is the same height at every n, which is why the error bars look alike.',
+          'The seven points come from the same attackers followed to larger n, so they are correlated (a nested design). The marginal law at each n is exact, but the slope\'s standard error from the fit assumes independent points and is only a rough guide.',
+        ],
+      }),
+      cps ? alphaPanel(model, run, cps, state, patch, updatingFlag(got)) : null,
+      labPanel({
         id: 'E2-drift', title: 'Bernoulli: raw Sₙ/√n drifts, the centred version converges', name: `E2-drift-${bSpec.model.p}-${run.seed}`,
         question: 'Why does the CLT need the mean subtracted, and what happens to Sₙ/√n for Bernoulli steps if it is not?',
         steps: ['Take the Bernoulli attackers at n = 10, 100, 1 000 and 10 000.', 'Draw Sₙ/√n as it is, then (Sₙ − np)/√n.'],
@@ -262,19 +338,6 @@ startPage({
         view: () => drift(bModel, bGot.result, run, own),
         why: 'The CLT is a statement about fluctuations around the mean. When the mean grows like n, dividing by √n is not enough: the drift p√n dominates. Rademacher has no drift, which is why the assignment states the CLT for it directly.',
         notes: ['Var(Sₙ/√n) = p(1 − p) for every n, so the raw histograms all have the same width. But E[Sₙ/√n] = p√n → ∞, so they march off to the right. Subtracting np removes the march, and the de Moivre–Laplace theorem gives the limit N(0, p(1 − p)).'],
-      }),
-      labPanel({
-        id: 'E2-moments', title: 'Moments against theory', name: `E2-moments-${run.model}-${run.seed}`,
-        question: 'Do the simulated attackers have the mean, variance, skewness and kurtosis the theory predicts, at every n?',
-        steps: ['For each checkpoint, compute the sample mean, variance, skewness and excess kurtosis of the m values.', 'Compare each with its exact value through a z-score.', 'Test the whole histogram of Sₙ against the exact binomial law with a χ² test (cells merged until each expects at least 5).'],
-        controls: mom ? [mom.control] : [],
-        hints: ['<strong>quantity</strong>: the table in the units of Sₙ, Sₙ/n or Sₙ/√n. Skewness, kurtosis and χ² are the same for all three.'],
-        flag: updatingFlag(got), waiting, view: () => mom,
-        why: 'Before trusting a picture the simulation must be checked against what is known exactly. This table is that check (note 03 §4).',
-        notes: [
-          'The standard errors: mean s/√m; variance σ²·√(2/(m − 1) + κ/m) at its theoretical value, with κ the excess kurtosis (Monte Carlo note, lemma 3). For skewness and kurtosis the textbook √(6/m) and √(24/m) assume normal data and are far too small for a skewed Bernoulli at small n, so their SE is measured instead, by batch means: the m attackers are split into 20 groups, the statistic is computed in each, and SE = sd/√20. Below 400 attackers the groups are too small and no z is given.',
-          'Skewness of Sₙ is γ/√n with γ = (1 − 2p)/√(p(1 − p)) (0 for Rademacher and Bernoulli ½); excess kurtosis is κ/n with κ = (1 − 6p(1 − p))/(p(1 − p)) (−2 for Rademacher). Both vanish as n grows: the shape becomes normal.',
-        ],
       }),
     ];
   },

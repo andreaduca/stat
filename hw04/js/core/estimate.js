@@ -1,18 +1,14 @@
 /* estimate.js — what is measured on the m simulated attackers at one
    checkpoint: sample moments with their standard errors, the counts of each
    value (the lattice histogram), the empirical CDF and its Kolmogorov–Smirnov
-   distance to a reference, Q-Q points, and a χ² goodness of fit against the
-   exact law. This is the "simulation" layer of every plot; its error shrinks
+   distance to a reference. This is the "simulation" layer of every plot; its error shrinks
    like 1/√m by the same LLN and CLT the homework studies. Pure, no DOM.
    HMWK4 note 03 §4–5; [[Monte Carlo estimation]],
    [[Empirical distribution function and KS distance]]. */
 
-import { chiSquare } from '../../../assets/js/core/stats.js';
-import { normInv } from '../../../assets/js/core/numeric.js';
-
 /* moments() and batchSE() moved to the shared stats.js (hw05 uses them too);
    re-exported here so the hw04 pages keep importing them from this file. */
-export { moments, batchSE } from '../../../assets/js/core/stats.js';
+export { moments } from '../../../assets/js/core/stats.js';
 
 /** The moments of Sₙ/c from those of Sₙ: the mean and its SE divide by c, the
  *  variance and its SE by c²; skewness and kurtosis do not change (they are
@@ -123,43 +119,6 @@ export function ksToExact(at, law) {
     D = Math.max(D, Math.abs(Fhat - F));
   }
   return D;
-}
-
-/** Points of a normal Q-Q plot: the j-th smallest value against Φ⁻¹((j − ½)/m).
- *  Category: visualisation. A straight diagonal means "normal"; a staircase is
- *  the lattice; a bend at one end is skewness. Thinned to at most `max` points
- *  (evenly in rank, always keeping both extremes) so the SVG stays light. */
-export function qqPoints(sample, map = (v) => v, max = 2000) {
-  const sorted = Float64Array.from(sample, map).sort();
-  const m = sorted.length, step = Math.max(1, (m - 1) / (max - 1));
-  const pts = [];
-  for (let r = 0; r < m; r += step) {
-    const j = Math.round(r);
-    pts.push([normInv((j + 0.5) / m), sorted[j]]);
-    if (j === m - 1) break;
-  }
-  if (pts.at(-1)[1] !== sorted[m - 1]) pts.push([normInv((m - 0.5) / m), sorted[m - 1]]);
-  return pts;
-}
-
-/** Pearson χ² goodness of fit of the observed values against the exact law,
- *  merging neighbouring atoms until each merged cell expects at least 5.
- *  Category: test (note 03 §4). A p-value that is not systematically tiny means
- *  the simulation reproduces the exact distribution. */
-export function gofToExact(at, law, minExpected = 5) {
-  const obs = new Map();
-  for (let i = 0; i < at.values.length; i++) obs.set(at.values[i], at.counts[i]);
-  const O = [], E = [];
-  let o = 0, e = 0;
-  for (let k = 0; k < law.s.length; k++) {
-    o += obs.get(law.s[k]) ?? 0;
-    e += law.prob[k] * at.m;
-    if (e >= minExpected) { O.push(o); E.push(e); o = 0; e = 0; }
-  }
-  if (e > 0 || o > 0) {
-    if (E.length) { O[O.length - 1] += o; E[E.length - 1] += e; } else { O.push(o); E.push(e); }
-  }
-  return E.length > 1 ? { ...chiSquare(O, E), cells: E.length } : { stat: 0, df: 0, p: 1, cells: E.length };
 }
 
 /** How many attackers ended outside the LLN band: Sₙ ≥ hi or Sₙ ≤ lo,

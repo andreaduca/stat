@@ -3,7 +3,7 @@
    binomial count. Every exact curve and every simulation starts from one of
    these objects. Pure, no DOM.
    HMWK4 note 01 §2; [[Bernoulli and binomial distributions]],
-   [[Rademacher distribution and simple random walk]], note 04 §5 (Beta). */
+   [[Rademacher distribution and simple random walk]]. */
 
 /** One i.i.d. step: Bernoulli(p) on {0, 1} or Rademacher on {−1, +1}.
  *  Both are driven by a fair-or-biased coin with success probability `coin`;
@@ -77,45 +77,8 @@ export class StepModel {
   }
 }
 
-/** Heterogeneous attackers: attacker j first draws its own skill pⱼ ~ Beta(α, β),
- *  then its steps are i.i.d. Bernoulli(pⱼ). Across attackers the steps are no
- *  longer independent of each other within one path: they share pⱼ.
- *  Note 04 §5; [[Expectation and variance of sums]], corollary "equicorrelated terms". */
-export class HeterogeneousBernoulli extends StepModel {
-  /** @param {{alpha: number, beta: number}} o */
-  constructor({ alpha, beta }) {
-    if (!(alpha > 0 && beta > 0)) throw new Error('α and β must be positive');
-    super({ kind: 'bernoulli', p: alpha / (alpha + beta) });
-    this.heterogeneous = true;
-    this.alpha = alpha;
-    this.beta = beta;
-  }
-
-  /** Var(pⱼ) = αβ / ((α + β)²(α + β + 1)): how much attackers differ. */
-  get varP() {
-    const s = this.alpha + this.beta;
-    return (this.alpha * this.beta) / (s * s * (s + 1));
-  }
-
-  /** Correlation between two steps of the same attacker, ρ = 1/(α + β + 1).
-   *  Proof sketch: Cov(Xᵢ, Xₖ) = Var(pⱼ) for i ≠ k (law of total covariance),
-   *  and Var Xᵢ = p̄(1 − p̄); their ratio simplifies to 1/(α + β + 1). */
-  get rho() { return 1 / (this.alpha + this.beta + 1); }
-
-  /** Var(Sₙ/n) = p̄(1 − p̄)·(1/n + (n − 1)ρ/n): the equicorrelated-sum formula.
-   *  As n → ∞ it tends to p̄(1 − p̄)ρ = Var(pⱼ), not to 0: averaging over more
-   *  systems cannot remove the difference between attackers. */
-  varianceOfMean(n) {
-    const v = this.p * (1 - this.p);
-    return v * (1 / n + ((n - 1) / n) * this.rho);
-  }
-
-  label() { return `Beta(${this.alpha}, ${this.beta}) attackers`; }
-}
-
 /** The model a page is looking at, from its URL parameters
- *  (?model=rad | ber & p=0.1; ?model=beta & a=2 & b=18). */
-export function modelFrom({ model = 'rad', p = 0.5, a = 2, b = 18 } = {}) {
-  if (model === 'beta') return new HeterogeneousBernoulli({ alpha: Number(a), beta: Number(b) });
+ *  (?model=rad | ber & p=0.1). */
+export function modelFrom({ model = 'rad', p = 0.5 } = {}) {
   return new StepModel({ kind: model === 'ber' ? 'bernoulli' : 'rademacher', p: Number(p) });
 }
