@@ -17,6 +17,7 @@ assets/           the shared shell and maths, reused by every homework
                     quantiles, correlation, measured-vs-theory z-scores
     numeric.js      erfc, Φ, Φ⁻¹, incomplete gamma and beta, t and χ² laws and quantiles, line fit (hw04–hw06)
     samplers.js     normal, Gamma and Beta draws from the seeded generator (hw04–hw06)
+    csv.js          RFC 4180 parsing in the browser (hw07's χ² page, hw09's two lines)
     rng.js          seeded xoshiro128** for reproducible simulations (never for keys)
   js/ui/
     site.js         author, course, repository link — edit here
@@ -103,9 +104,9 @@ hw07/             homework 7 — statistical independence: contingency tables, �
                     Simpson animation, causal diagrams
   data/berkeley.js  Berkeley 1973, the six largest departments (Bickel et al. 1975)
   js/core/          the maths, documented for study: table (contingency table, margins, profiles, expected counts,
-                    binning), tests (χ² with log p-values, effect sizes, G and mutual information, power), csv
-                    (RFC 4180 parsing in the browser), datasets, generators (xoshiro, LCG, sticky), causal (fork,
-                    chain, collider, back-door, PPV), interpret (the result triple), experiments (seeded streams)
+                    binning), tests (χ² with log p-values, effect sizes, G and mutual information, power), datasets,
+                    generators (xoshiro, LCG, sticky), causal (fork, chain, collider, back-door, PPV),
+                    interpret (the result triple), experiments (seeded streams)
   js/pages/         shell.js, inputs.js (the input dock), widgets.js (mosaic, residual grids, causal diagrams),
                     simpson.js (Simpson's paradox, animated), essay-figures.js, one *-page.js per page
 hw08/             homework 8 — modes of convergence, the √n, and Bayesian inference
@@ -117,6 +118,14 @@ hw08/             homework 8 — modes of convergence, the √n, and Bayesian in
   js/workers/sim.js the Web Worker that runs the experiments
   js/pages/         shell.js, inputs.js (the input dock), modes.js (the four modes and the eight arrows, as data),
                     widgets.js (the clickable diagram), essay-figures.js, one *-page.js per page
+hw09/             homework 9 — correlation, least squares, the two regression lines, independence vs correlation
+  index.html correlation.html regression.html two-lines.html independence.html nature.html essay.html
+  css/hw09.css      signed rectangles, residual squares, the editable scatter, joint tables
+  js/core/          the maths, documented for study: bivariate (summary, least squares, both lines, the geometric-
+                    mean check, the angle, joint moments), datasets (Anscombe, Galton, the planets, generated clouds,
+                    the joint tables)
+  js/pages/         shell.js, inputs.js (the input dock), widgets.js, frame.js (an SVG frame with its scales),
+                    editor.js (drag, add, remove points), essay-figures.js, one *-page.js per page
 tools/            development aids; not part of the published site
 docs/             the specification and the conventions (not committed)
 ```

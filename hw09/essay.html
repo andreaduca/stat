@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Essay · Correlation and regression · HW09</title>
+<link rel="stylesheet" href="../assets/css/base.css">
+<link rel="stylesheet" href="css/hw09.css">
+</head>
+<body>
+<!-- Written by Claude at the author's request (as hw02–hw08), from standard theory and from the results of these
+     pages. There are no HW9 notes. Every number is computed from the data stored in js/core/datasets.js and was checked
+     on 4 Dec 2026 (docs/plans/hw09.md); recompute and update if the data or the code change. -->
+<main class="wrap">
+<article class="essay">
+
+  <h1>One number, two lines</h1>
+  <p class="byline">Correlation, least squares, the two regression lines and independence · Statistics · MSc Cybersecurity, Sapienza · Homework 9 · December 2026</p>
+
+  <section class="card abstract" aria-label="abstract">
+    <h2>Abstract</h2>
+    <p>The correlation coefficient r is the cosine of the angle between two centred data vectors. That one fact explains
+      why it lies between −1 and 1, why it sees only straight lines, and how it is tied to regression: the least-squares
+      slope in standard units is r itself. Solving the least-squares problem gives b = s<sub>xy</sub>/s<sub>x</sub>² and
+      a = ȳ − b x̄. A cloud has two regression lines, of y on x and of x on y, and their slopes multiply to r², so r is
+      their geometric mean, on every data set. Finally, independence forces the covariance to zero, while zero covariance
+      allows any dependence that is not linear.</p>
+  </section>
+
+  <p class="evidence-key small">Each claim is labelled with its evidence:
+    <span class="evidence theorem">theorem</span> proved on the pages ·
+    <span class="evidence measurement">measured</span> computed here from the data ·
+    <span class="evidence record">source</span> a published result (looked up in December 2026) ·
+    <span class="evidence opinion">opinion</span> the author's view.</p>
+
+  <h2 id="correlation">1 · What correlation measures</h2>
+  <p>Join every point of a scatter to its centre <span class="m">(\bar x, \bar y)</span>. Each pair of deviations spans a
+    rectangle, counted positive when the point lies up-right or down-left of the centre and negative otherwise; the
+    <strong>covariance</strong> <span class="m">s_{xy}</span> is the average of these signed areas. It depends on the
+    units, so it is divided by the two standard deviations:
+    <span class="m">r = s_{xy}/(s_x s_y)</span>, the covariance of the z-scores (<a href="correlation.html">correlation</a>).</p>
+  <p>The same sum has a geometric reading. Put the <span class="m">n</span> deviations of x into a vector u and those of
+    y into a vector v. The numerator of r is the dot product <span class="m">u \cdot v</span> and the denominator is
+    <span class="m">|u|\,|v|</span>, so <span class="m">r = \cos\theta</span>, the angle between two arrows in
+    <span class="m">n</span> dimensions <span class="evidence theorem">theorem</span>. Hence
+    <span class="m">|r| \le 1</span> (Cauchy–Schwarz), with equality only when all the points lie on one line, and
+    <span class="m">r = 0</span> when the arrows are perpendicular.</p>
+  <p>The picture also says what r cannot see. Anscombe's four data sets share their means, their variances, r = 0.816 and
+    the line ŷ = 3.00 + 0.500x, yet only the first looks like a noisy line <span class="evidence measurement">measured</span>.
+    The parabola y = x² on a symmetric range has r = 0 exactly, though y is a function of x: the rectangles on the left
+    cancel those on the right.</p>
+  <figure class="fig">
+    <div data-fig="traps"></div>
+    <figcaption>Anscombe's quartet (1973) and a parabola, each with its least-squares line of y on x. Four times
+      r ≈ 0.816 with four different shapes, and r = 0 for a perfect dependence.</figcaption>
+  </figure>
+
+  <h2 id="least-squares">2 · The least-squares line: finding a and b</h2>
+  <p>To predict y from x with a line <span class="m">\hat y = a + b x</span>, choose a and b that minimise the sum of
+    squared vertical residuals <span class="m">S(a, b) = \sum (y_i - a - b x_i)^2</span>. Setting
+    <span class="m">\partial S/\partial a = 0</span> gives <span class="m">a = \bar y - b\bar x</span>: the line passes
+    through the centre. Putting that into <span class="m">\partial S/\partial b = 0</span> gives
+    <span class="m">\sum (x_i - \bar x)(y_i - \bar y) = b \sum (x_i - \bar x)^2</span>, that is
+    <span class="m">b = s_{xy}/s_x^2</span>. S is a bowl with a single bottom whenever the x values are not all equal,
+    since its second derivatives have a positive determinant, <span class="m">4n\sum (x_i - \bar x)^2</span>
+    <span class="evidence theorem">theorem</span>. For the five points (1, 2), (2, 4), (3, 5), (4, 4), (5, 5):
+    <span class="m">S_{xy} = 6</span>, <span class="m">S_{xx} = 10</span>, so b = 0.6, a = 4 − 0.6 · 3 = 2.2, and the
+    smallest sum of squares is 2.4 (<a href="regression.html">least squares</a>, where a slider turns the line and shows S
+    grow on both sides).</p>
+  <p>Correlation enters by dividing top and bottom by <span class="m">s_x s_y</span>:
+    <span class="m">b = r\, s_y/s_x</span>. In standard units the slope <em>is</em> r. Because
+    <span class="m">|r| \le 1</span>, a point k standard deviations from the mean of x is predicted only rk from the mean of
+    y: this is <strong>regression to the mean</strong>, and nothing pulls the points back. The same algebra gives the
+    smallest sum of squares as <span class="m">S_{yy}(1 - r^2)</span>, so the line removes the share
+    <span class="m">R^2 = r^2</span> of the variation of y <span class="evidence theorem">theorem</span>. For the five points
+    r = 0.775 and the line explains 60 %; with r = 0.5 it would explain a quarter. In the geometric picture the fitted
+    line is the shadow of v on u, and the residual is what is left perpendicular to it.</p>
+
+  <h2 id="two-lines">3 · Two lines, and r as their geometric mean</h2>
+  <p>Predicting x from y is a different question, with a different answer: the line of x on y minimises
+    <em>horizontal</em> residuals, with slope <span class="m">b_{xy} = s_{xy}/s_y^2</span>. Both lines pass through the
+    centre and open like scissors. Their product is
+    <span class="m">b_{yx}\, b_{xy} = s_{xy}^2/(s_x^2 s_y^2) = r^2</span>, and both slopes carry the sign of
+    <span class="m">s_{xy}</span>, so <span class="m">r = \operatorname{sign}(s_{xy})\sqrt{b_{yx}\, b_{xy}}</span>: the
+    correlation is the geometric mean of the two regression coefficients <span class="evidence theorem">theorem</span>.</p>
+  <p>The <a href="two-lines.html">two lines</a> page checks it on any data set, including points one drags by hand or a
+    CSV file. On Galton's 928 children and their parents the slopes are 0.6463 and 0.3256; their product is 0.2105, whose
+    root, 0.4588, is r computed directly, to sixteen digits <span class="evidence measurement">measured</span>. On every
+    data set tried the difference was rounding, at most 1.1 × 10⁻¹⁶. The angle between the lines tells how strong r is:
+    39° for Galton, 0.00° for the planets of section 5, where r = 0.9999993 and the two predictions are one line, and 90°
+    for the parabola, where the lines are horizontal and vertical.</p>
+  <figure class="fig">
+    <div data-fig="galton"></div>
+    <figcaption>Galton's heights, 1886 (HistData). Discs grow with the number of children in a class. The line of the
+      child's height on the mid-parent's (teal) and the line of the mid-parent's on the child's (orange) cross at the
+      centre.</figcaption>
+  </figure>
+
+  <h2 id="independence">4 · Independence implies uncorrelation, not the converse</h2>
+  <p>If X and Y are independent, every joint probability is a product,
+    <span class="m">P(X = x, Y = y) = P(X = x)\,P(Y = y).</span> Then the double sum for <span class="m">E[XY]</span>
+    splits; writing <span class="m">p(x) = P(X = x)</span> and <span class="m">q(y) = P(Y = y)</span>,</p>
+  <div class="M">E[XY] &amp;= \sum_x \sum_y x\,y\,p(x)\,q(y) \\ &amp;= \sum_x x\,p(x)\cdot\sum_y y\,q(y) = E[X]\,E[Y],</div>
+  <p>so <span class="m">\operatorname{Cov}(X, Y) = E[XY] - E[X]E[Y] = 0</span>. With densities the same four steps hold
+    with integrals, and splitting them is allowed when the means are finite
+    <span class="evidence theorem">theorem</span>. On the page's table, <span class="m">E[XY] = 4/3 = 1 \cdot 4/3</span>
+    (<a href="independence.html">independence</a>).</p>
+  <p>The converse fails. Let X be −1, 0 or 1 with equal chances and <span class="m">Y = X^2</span>:
+    <span class="m">E[XY] = E[X^3] = 0 = E[X]\,E[Y]</span>, so the covariance is zero, yet knowing X fixes Y. Independence
+    says that <span class="m">E[g(X)h(Y)] = E[g(X)]E[h(Y)]</span> for every pair of functions; uncorrelation checks only
+    <span class="m">g(x) = x</span>, <span class="m">h(y) = y</span>. The two notions coincide for jointly normal pairs
+    and for variables with two values each <span class="evidence theorem">theorem</span>, which is why they are so often
+    confused.</p>
+
+  <h2 id="nature">5 · Nature</h2>
+  <p>The eight planets, on logarithmic axes of distance and period, fall on a line of slope 1.498, Kepler's 3/2, with
+    r = 0.9999993 (NASA fact sheet <span class="evidence record">source</span>,
+    <span class="evidence measurement">measured</span>). A circular orbit is the opposite lesson: over a year, x and y are
+    tied by <span class="m">x^2 + y^2 = 1</span> and still have r = 0. Galton found that children of tall parents are
+    tall but less so, and named the effect “regression towards mediocrity” (1886)
+    <span class="evidence record">source</span>; his data give the slope 0.646, close to the 2/3 he reported. Hubble's line
+    of velocity against distance (1929) had a slope of about 500 km/s/Mpc against roughly 70 today, because his distances
+    were miscalibrated <span class="evidence record">source</span>: a slope is only as good as the scale of its x values.
+    And Kleiber's slope of 3/4 for metabolism against body mass, on log axes, rejected the 2/3 that surface geometry
+    predicts (<a href="nature.html">nature</a>).</p>
+
+  <h2 id="final">Final considerations</h2>
+  <p><span class="evidence opinion">opinion</span> Three habits follow. <strong>Plot before computing r</strong>: it
+    measures one thing, a straight-line trend, and Anscombe's quartet shows how much it misses. <strong>Ask which way the
+    prediction goes</strong>: there are two regression lines, each regressing toward its own mean, and their slopes
+    multiply to r². <strong>Do not read r = 0 as independence</strong>: independence is a statement about every function
+    of the variables, correlation about one.</p>
+
+  <h2 id="refs">References</h2>
+  <p class="small muted">Looked up in December 2026. Data downloaded and recomputed: NASA's fact sheet and the HistData
+    package. The two modern values of H₀ checked in the
+    papers' abstracts; the rest of the history from encyclopedia articles and bibliographic records.</p>
+  <ol class="refs">
+    <li>F. J. Anscombe, Graphs in statistical analysis, <em>The American Statistician</em> 27 (1973) 17–21.</li>
+    <li>F. Galton, Regression towards mediocrity in hereditary stature, <em>Journal of the Anthropological Institute</em> 15 (1886) 246–263; data as distributed in the R package HistData (<code>Galton</code>, 928 children).</li>
+    <li>D. R. Williams, Planetary Fact Sheet (metric), NASA Goddard Space Flight Center, NSSDCA, updated 13 November 2026.</li>
+    <li>E. Hubble, A relation between distance and radial velocity among extra-galactic nebulae, <em>PNAS</em> 15 (1929) 168–173. H. S. Leavitt's 1912 paper on the periods of 25 Cepheid variables in the Small Magellanic Cloud (Harvard College Observatory). Planck Collaboration, Planck 2018 results VI. Cosmological parameters, <em>A&amp;A</em> 641 (2020) A6: H₀ = 67.4 ± 0.5 km/s/Mpc. A. G. Riess et al., A comprehensive measurement of the local value of the Hubble constant…, <em>ApJ Letters</em> (2022), doi:10.3847/2041-8213/ac5c5b: H₀ = 73.04 ± 1.04 km/s/Mpc.</li>
+    <li>M. Kleiber, Body size and metabolism, <em>Hilgardia</em> 6 (1932) 315–353.</li>
+  </ol>
+
+</article>
+</main>
+<script type="module">
+  import { mountShell } from '../assets/js/ui/dom.js';
+  import { renderMath } from '../assets/js/ui/math.js';
+  import { hw09Shell } from './js/pages/shell.js';
+  mountShell(hw09Shell('essay.html'));
+  renderMath(document.querySelector('.essay'));
+</script>
+<script type="module" src="js/pages/essay-figures.js"></script>
+</body>
+</html>

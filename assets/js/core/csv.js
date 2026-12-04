@@ -1,9 +1,10 @@
-/* csv.js — read a CSV file into columns, for "given any bivariate dataset" (D3).
+/* csv.js — read a CSV file into columns, for "given any bivariate dataset" (hw07 D3;
+   moved here from hw07/js/core/ in Dec 2026, when hw09 needed it for its two regression lines).
    A minimal RFC 4180 parser: quoted fields with embedded delimiters, quotes ("")
    and newlines; CRLF or LF line ends; the delimiter guessed among , ; tab |.
-   Each column is sniffed as numeric (to be binned) or categorical (kept as labels).
+   Each column is sniffed as numeric or categorical (kept as labels).
    Runs on the reader's device only: the page passes it the text of a file the reader
-   chose, and nothing is uploaded or stored (draft §0.7). Pure, no DOM. Note 02 D3. */
+   chose, and nothing is uploaded or stored. Pure, no DOM. */
 
 const CANDIDATES = [',', ';', '\t', '|'];
 

@@ -37,7 +37,7 @@ const niceStep = (span, target) => {
 
 /** Ticks for an axis: decades (with 2 and 5 when the span is short) on a log
  *  scale, round steps on a linear one. */
-function autoTicks(lo, hi, log, target) {
+export function autoTicks(lo, hi, log, target) {
   if (log) {
     const a = Math.floor(Math.log10(lo)), b = Math.ceil(Math.log10(hi)), out = [];
     // a round number of decades between ticks: 10⁰, 10⁻⁵, 10⁻¹⁰… rather than 10⁰, 10⁻⁷, 10⁻¹⁴

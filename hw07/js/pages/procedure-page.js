@@ -18,7 +18,7 @@ import { chi2Pdf, chi2Inv } from '../../../assets/js/core/numeric.js';
 import { lnGamma } from '../../../assets/js/core/stats.js';
 import { ContingencyTable } from '../core/table.js';
 import { chiSquare, chi2Tail, effectSizes } from '../core/tests.js';
-import { parseCSV, pairsFrom } from '../core/csv.js';
+import { parseCSV, pairsFrom } from '../../../assets/js/core/csv.js';
 import { pText, resultTriple, strengthWord } from '../core/interpret.js';
 import { DATASETS, berkeley, generator, square, fromCSV, tableOf, extend, MAX_LEVELS } from '../core/datasets.js';
 import { readInputs, readAlpha, dock, rejected } from './inputs.js';

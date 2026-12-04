@@ -1,0 +1,78 @@
+/* hw09.css — styles used only by this homework. Anything belonging to a
+   shared component (lab panels, essays, evidence labels, charts, the symbols
+   key, the view switch) lives in assets/css/base.css. */
+
+/* the assignment as numbered steps */
+ol.steps { margin: .4em 0 0; padding-left: 1.4em; }
+ol.steps li { margin: 4px 0; }
+.legend + p { margin-top: 14px; }
+.card .cols + p, .legend + h3.panel-title { margin-top: 16px; }
+.cols h3.panel-title:first-child { margin-top: 0; }
+
+/* small multiples: a row of clouds */
+.minis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px 14px; margin: 6px 0 10px; }
+figure.mini { margin: 0; }
+figure.mini figcaption { font-size: .84rem; text-align: center; color: var(--ink); margin-top: 2px; }
+
+/* covariance: the signed rectangles around the centre */
+.chart rect.sq { stroke-width: 1; }
+.chart rect.sq.pos { fill: color-mix(in srgb, var(--s1) 14%, transparent); stroke: color-mix(in srgb, var(--s1) 55%, transparent); }
+.chart rect.sq.neg { fill: color-mix(in srgb, var(--s2) 14%, transparent); stroke: color-mix(in srgb, var(--s2) 55%, transparent); }
+.chart .axis-mean { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4; }
+.chart text.quad { font: 700 30px var(--sans); opacity: .5; }
+.chart text.quad.pos { fill: var(--s1); }
+.chart text.quad.neg { fill: var(--s2); }
+.chart circle.pt { fill: var(--ink); stroke: var(--panel); stroke-width: 1.5; }
+.chart circle.centre { fill: var(--panel); stroke: var(--accent); stroke-width: 2.5; }
+
+/* the geometry of r: two unit vectors, the shadow of one on the other */
+svg.vec { width: 100%; max-width: 380px; display: block; margin: 0 auto; }
+svg.vec .base { stroke: var(--line); stroke-width: 1; }
+svg.vec .u, svg.vec .v { stroke: var(--ink); stroke-width: 2.6; stroke-linecap: round; }
+svg.vec .proj { stroke: var(--s1); stroke-width: 6; stroke-linecap: round; opacity: .85; }
+svg.vec .resid { stroke: var(--muted); stroke-width: 1.6; stroke-dasharray: 5 4; }
+svg.vec .arc { fill: none; stroke: var(--muted); stroke-width: 1.4; }
+svg.vec .vlbl { font: 600 14px var(--sans); fill: var(--ink); paint-order: stroke; stroke: var(--panel); stroke-width: 4px; }
+svg.vec .vlbl.proj { fill: var(--s1); }
+
+/* least squares: the trial line, its residuals and their squares; the explained share */
+.chart line.res { stroke: var(--s1); stroke-width: 1.5; }
+.chart line.best { stroke: var(--s1); stroke-width: 2; stroke-dasharray: 6 4; opacity: .8; }
+.chart line.trial { stroke: var(--ink); stroke-width: 2.4; }
+.trial-status { font-variant-numeric: tabular-nums; min-height: 3em; }
+.split { display: flex; height: 32px; border-radius: 6px; overflow: hidden; gap: 2px; margin: 6px 0 10px; }
+.split span { display: flex; align-items: center; justify-content: center; min-width: 0; overflow: hidden; white-space: nowrap; font-size: .84rem; }
+.split b { color: var(--ink); background: var(--panel); border-radius: 4px; padding: 0 6px; }
+.split .s-exp { background: var(--s1); }
+.split .s-res { background: var(--c-point); }
+table.data.tight td, table.data.tight th { padding-left: 4px; padding-right: 4px; }
+@media (max-width: 420px) { table.data.tight { font-size: .8rem; } }
+
+/* two lines: the editable scatter */
+.chart line.reg { stroke-width: 2.4; }
+.chart line.reg.yx { stroke: var(--s1); }
+.chart line.reg.xy { stroke: var(--s2); }
+.chart line.res.yx { stroke: var(--s1); stroke-width: 1.4; opacity: .8; }
+.chart line.res.xy { stroke: var(--s2); stroke-width: 1.4; opacity: .8; }
+.chart circle.pt.group { fill: color-mix(in srgb, var(--ink) 55%, transparent); stroke-width: 1; }
+svg.editor { touch-action: none; }
+svg.editor.mode-move circle.pt { cursor: grab; }
+svg.editor.mode-move circle.pt:active { cursor: grabbing; }
+svg.editor.mode-add { cursor: crosshair; }
+svg.editor.mode-remove circle.pt { cursor: pointer; }
+svg.editor circle.pt:focus-visible { outline: none; stroke: var(--accent); stroke-width: 3; }
+textarea.pairs { width: 100%; font: .86rem var(--mono); resize: vertical; box-sizing: border-box; }
+.switch + .chart, .editor-wrap + .legend { margin-top: 4px; }
+
+/* independence: joint tables, a cell that is not the product of its margins */
+table.data.joint td .muted { white-space: nowrap; }
+table.data.joint td.cell-bad, table.data.joint td:has(> .cell-bad) { background: color-mix(in srgb, var(--c-third) 8%, transparent); }
+table.data.wrap.free td:first-child { white-space: normal; }
+table.data.joint td { line-height: 1.35; }
+table.data.joint td math { font-size: 1.12em; }
+@media (max-width: 420px) { table.data.joint td, table.data.joint th { padding-left: 4px; padding-right: 4px; } }
+
+/* nature: direct labels on the planets, the "why this plot" note */
+.chart text.plabel { font: 600 11.5px var(--sans); fill: var(--ink); paint-order: stroke; stroke: var(--panel); stroke-width: 3px; }
+.fig-why { margin: 8px 0 4px; color: var(--muted); }
+.cols figure.mini .chart svg { max-width: 340px; }
