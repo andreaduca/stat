@@ -13,7 +13,7 @@ import { summary } from '../core/bivariate.js';
 import { bivariateNormal, ANSCOMBE, parabola } from '../core/datasets.js';
 
 import { readInputs, dock, rejected } from './inputs.js';
-import { frame, svgNode } from './frame.js';
+import { frame, svgNode } from '../../../assets/js/ui/frame.js';
 import { legend, symbols, evidenceHtml, abstract, anchor, cloudPlot, range, card, p, h3, YX, XY, INK, MUTED } from './widgets.js';
 import { hw09Shell, PAGES, STICKY, MEMORY } from './shell.js';
 

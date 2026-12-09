@@ -1,0 +1,23 @@
+/* hw10.css — styles used only by this homework. Anything belonging to a
+   shared component (lab panels, essays, evidence labels, charts, the symbols
+   key, the view switch) lives in assets/css/base.css. */
+
+/* the assignment as numbered steps */
+ol.steps { margin: .4em 0 0; padding-left: 1.4em; }
+ol.steps li { margin: 4px 0; }
+.legend + p { margin-top: 14px; }
+.card .cols + p, .legend + h3.panel-title { margin-top: 16px; }
+.cols h3.panel-title:first-child { margin-top: 0; }
+
+/* R²: the explained and unexplained shares as a split bar (as hw09) */
+.split { display: flex; height: 32px; border-radius: 6px; overflow: hidden; gap: 2px; margin: 6px 0 10px; }
+.split span { display: flex; align-items: center; justify-content: center; min-width: 0; overflow: hidden; white-space: nowrap; font-size: .84rem; }
+.split b { color: var(--ink); background: var(--panel); border-radius: 4px; padding: 0 6px; }
+.split .s-exp { background: var(--s1); }
+.split .s-exp.par { background: var(--s2); }
+.split .s-res { background: var(--c-point); }
+.split-row { display: grid; grid-template-columns: 5.5em 1fr; gap: 10px; align-items: center; }
+.split-row .split { margin: 3px 0; }
+table.data.tight td, table.data.tight th { padding-left: 4px; padding-right: 4px; }
+@media (max-width: 420px) { table.data.tight { font-size: .8rem; } }
+.k-status { font-variant-numeric: tabular-nums; min-height: 1.6em; }

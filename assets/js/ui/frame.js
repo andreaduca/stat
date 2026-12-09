@@ -1,10 +1,10 @@
 /* frame.js — an empty scatter frame (grid, ticks, axis titles, a clipped drawing layer) with its
-   scales, for the hw09 drawings that plot() cannot make: the signed rectangles of the covariance,
-   the residual squares of least squares, and (P3) the editor whose points can be dragged.
-   Same look as assets/js/ui/plot.js (its .chart styles and tick rules). */
+   scales, for the drawings plot() cannot make: hw09's signed rectangles, residual squares and the
+   editor whose points can be dragged; hw10's line and parabola with their residuals. Moved here
+   from hw09 (Dec 2026). Same look as assets/js/ui/plot.js (its .chart styles and tick rules). */
 
-import { el } from '../../../assets/js/ui/dom.js';
-import { autoTicks, short } from '../../../assets/js/ui/plot.js';
+import { el } from './dom.js';
+import { autoTicks, short } from './plot.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 /** An SVG element with attributes (null/undefined skipped) and optional text. */
@@ -31,7 +31,7 @@ export function frame({ xr, yr, width = 460, height = 300, xTitle = 'x', yTitle 
   const Y = (v) => pad.t + h - ((v - y0) / (y1 - y0)) * h;
   const fromPx = (px, py) => [x0 + ((px - pad.l) / w) * (x1 - x0), y0 + ((pad.t + h - py) / h) * (y1 - y0)];
   const svg = svgNode('svg', { viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': label });
-  const id = `h9clip${++clipId}`;
+  const id = `frameclip${++clipId}`;
   const defs = svgNode('defs'), clip = svgNode('clipPath', { id });
   clip.append(svgNode('rect', { x: pad.l, y: pad.t, width: w, height: h }));
   defs.append(clip);

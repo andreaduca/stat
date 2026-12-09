@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Essay · The Poisson process and the parabola · HW10</title>
+<link rel="stylesheet" href="../assets/css/base.css">
+<link rel="stylesheet" href="css/hw10.css">
+</head>
+<body>
+<!-- Written by Claude at the author's request (as hw02–hw09), from standard theory and from the results of these
+     pages. There are no HW10 notes. The measured numbers are those of the pages at their defaults (seed 20261210,
+     λ = 2, 10 000 gaps, n = 5 over 20 000 paths) and were checked on 9 Dec 2026 (docs/plans/hw10.md); recompute and
+     update them if the code or the defaults change. -->
+<main class="wrap">
+<article class="essay">
+
+  <h1>Waiting at random, and bending the line</h1>
+  <p class="byline">The Poisson process, its arrival and interarrival times; the least-squares parabola and its R² · Statistics · MSc Cybersecurity, Sapienza · Homework 10 · December 2026</p>
+
+  <section class="card abstract" aria-label="abstract">
+    <h2>Abstract</h2>
+    <p>A Poisson process counts arrivals that happen independently and at a constant rate λ. Simulated from that
+      definition alone, with no exponential law put in, its gaps come out exponential with mean 1/λ and its n-th
+      arrival time comes out Erlang, Gamma(n, λ). Both laws follow from one fact, that the number of arrivals in
+      [0, t] is Poisson with mean λt. For the second exercise, the least-squares parabola is found from three normal
+      equations instead of two. Its R² is the squared correlation between the data and the fitted values, never below
+      the line's r². The two are equal exactly when the fitted coefficient of x² is zero.</p>
+  </section>
+
+  <p class="evidence-key small">Each claim is labelled with its evidence:
+    <span class="evidence theorem">theorem</span> proved on the pages ·
+    <span class="evidence measurement">measured</span> computed here ·
+    <span class="evidence record">source</span> a published result (checked in December 2026) ·
+    <span class="evidence opinion">opinion</span> the author's view.</p>
+
+  <h2 id="process">1 · A process built from its definition</h2>
+  <p>Let <span class="m">N(t)</span> be the number of arrivals in <span class="m">[0, t]</span>. The process is
+    <strong>Poisson with rate λ</strong> if it starts at <span class="m">N(0) = 0</span>, if the counts in disjoint
+    intervals are independent, and if a short interval of length <span class="m">h</span> holds one arrival with
+    probability <span class="m">\lambda h</span> and two or more with a probability negligible next to
+    <span class="m">h</span>. From these rules, <span class="m">N(t)</span> has the Poisson law with mean
+    <span class="m">\lambda t</span> <span class="evidence theorem">theorem</span>.</p>
+  <p>The simulation follows the rules literally. Time is cut into slots so short that each holds an arrival with
+    probability <span class="m">p = \lambda h = 0.001</span>, independently of the others. Flipping a thousand coins per
+    arrival would be slow, so the run of empty slots before each arrival is drawn in one step: it is geometric, and
+    <span class="m">K = \lfloor \ln U / \ln(1 - p) \rfloor</span> for a uniform <span class="m">U</span>. That is the
+    same experiment, only faster (<a href="interarrival.html">interarrival times</a>). The usual shortcut, drawing
+    exponential gaps directly, would assume the answer that the first exercise asks us to find.</p>
+
+  <h2 id="gaps">2 · The gaps are exponential</h2>
+  <p>The first gap is longer than <span class="m">t</span> exactly when nothing has arrived by time
+    <span class="m">t</span>, so</p>
+  <div class="M">P(T_1 &gt; t) &amp;= P(N(t) = 0) = e^{-\lambda t} \\ f(t) &amp;= \lambda e^{-\lambda t}</div>
+  <p>After any arrival the future is again a Poisson process, independent of the past, because the increments are
+    independent and have the same law at every time. So every later gap has the same law and is independent of the
+    earlier ones: the gaps are independent <span class="m">\text{Exp}(\lambda)</span>, with mean
+    <span class="m">1/\lambda</span> and variance <span class="m">1/\lambda^2</span>
+    <span class="evidence theorem">theorem</span>. The exponential law is <strong>memoryless</strong>,
+    <span class="m">P(T &gt; s + t \mid T &gt; s) = P(T &gt; t)</span>: having waited a while does not bring the next
+    arrival any closer.</p>
+  <p>With λ = 2 and 10 000 simulated gaps, the mean is 0.508 against 0.5, and the empirical CDF never differs from
+    <span class="m">1 - e^{-2t}</span> by more than <span class="m">D = 0.009</span>. A true exponential sample of this
+    size exceeds <span class="m">1.36/\sqrt{10\,000} = 0.014</span> only 5 % of the time
+    <span class="evidence measurement">measured</span>.</p>
+  <figure class="fig">
+    <div data-fig="gaps"></div>
+    <figcaption>Histogram of 10 000 gaps simulated slot by slot (λ = 2, the pages' default seed) and the density
+      <span class="m">2e^{-2t}</span> proved for them.</figcaption>
+  </figure>
+
+  <h2 id="arrivals">3 · The arrival times are Erlang</h2>
+  <p>The n-th arrival time <span class="m">S_n = T_1 + \cdots + T_n</span> is at most <span class="m">t</span> exactly
+    when at least <span class="m">n</span> arrivals have come by time <span class="m">t</span>. This turns a question
+    about a sum of gaps into one about counts:</p>
+  <div class="M">P(S_n \le t) = P(N(t) \ge n) = 1 - \sum_{k=0}^{n-1} e^{-\lambda t}\frac{(\lambda t)^k}{k!}.</div>
+  <p>Differentiating term by term, each term cancels part of the next, and only one is left: the density is
+    <span class="m">f_{S_n}(t) = \lambda e^{-\lambda t}(\lambda t)^{n-1}/(n-1)!</span>, the Erlang or Gamma(n, λ) law,
+    with mean <span class="m">n/\lambda</span> and variance <span class="m">n/\lambda^2</span>
+    <span class="evidence theorem">theorem</span>. For <span class="m">n = 1</span> it is the exponential again. Over
+    20 000 simulated paths, the fifth arrival has mean 2.500 against 5/2 and variance 1.242 against 5/4, with
+    <span class="m">D = 0.004</span> against a 5 % threshold of 0.010
+    <span class="evidence measurement">measured</span> (<a href="arrivals.html">arrival times</a>).</p>
+
+  <h2 id="parabola">4 · The parabola by least squares</h2>
+  <p>To fit <span class="m">\hat y = a + b x + c x^2</span>, minimise
+    <span class="m">S(a, b, c) = \sum (y_i - a - b x_i - c x_i^2)^2</span>. The model is curved in
+    <span class="m">x</span> but linear in the unknowns, so <span class="m">S</span> is still a bowl with one bottom
+    whenever there are at least three distinct <span class="m">x</span> values. Setting the three derivatives to zero
+    gives three normal equations in the sums <span class="m">\sum x^k</span> and <span class="m">\sum x^k y</span>.
+    Their meaning is that the residuals are orthogonal to <span class="m">1</span>, <span class="m">x</span> and
+    <span class="m">x^2</span> <span class="evidence theorem">theorem</span>.</p>
+  <p>On hw09's five points, <span class="m">x = 1, \ldots, 5</span> and <span class="m">y = 2, 4, 5, 4, 5</span>,
+    elimination by hand gives <span class="m">c = -2/7</span>, <span class="m">b = 81/35</span> and
+    <span class="m">a = 1/5</span>, so <span class="m">\hat y = 0.2 + 2.314x - 0.286x^2</span>, against the line
+    <span class="m">\hat y = 2.2 + 0.6x</span>. The residual sum of squares falls from 2.4 to 1.257
+    (<a href="parabola.html">parabola</a>).</p>
+  <figure class="fig">
+    <div data-fig="fits"></div>
+    <figcaption>hw09's five points with the least-squares line and the least-squares parabola, drawn by the code of
+      the Parabola page.</figcaption>
+  </figure>
+
+  <h2 id="r2">5 · R², and when it equals r²</h2>
+  <p>The <strong>coefficient of determination</strong> is <span class="m">R^2 = 1 - \text{SSE}/\text{SST}</span>, the
+    share of the variation of <span class="m">y</span> around its mean that the fit removes. Because the residuals are
+    orthogonal to the constant, <span class="m">\text{SST} = \text{SSR} + \text{SSE}</span>, so
+    <span class="m">R^2</span> lies between 0 and 1. This needs a fit with an intercept: without one, the decomposition
+    fails and <span class="m">R^2</span> can even be negative <span class="evidence theorem">theorem</span>.</p>
+  <p>For the line, <span class="m">R^2 = r^2</span>, the square of Pearson's coefficient. For the parabola,
+    <span class="m">R^2</span> is the squared correlation between <span class="m">y</span> and the fitted
+    <span class="m">\hat y</span>, the multiple correlation. It is never below <span class="m">r^2</span>, because the
+    line is the parabola with <span class="m">c = 0</span> and least squares can only do better with more freedom. The
+    exact gap comes from splitting <span class="m">x^2</span> into the part a line in <span class="m">x</span> explains
+    and a remainder <span class="m">q</span>:</p>
+  <div class="M">R^2_{\text{par}} = r^2 + \frac{\hat c^{\,2} \sum q_i^2}{\text{SST}},</div>
+  <p>so the two are <strong>equal exactly when <span class="m">\hat c = 0</span></strong>, that is when the line's
+    residuals have no component along <span class="m">q</span>: nothing parabolic is left for
+    <span class="m">x^2</span> to explain <span class="evidence theorem">theorem</span>
+    (<a href="r-squared.html">R²</a>).</p>
+  <p>The cases show the range. On the five points, R² rises from 0.600 to 0.790. On Anscombe's set II, which is a
+    parabola in disguise, it rises from 0.666 to 1.000. On <span class="m">y = x^2</span> with symmetric
+    <span class="m">x</span>, <span class="m">r = 0</span> while the parabola's R² is 1
+    <span class="evidence measurement">measured</span>. With noisy data from a true line, <span class="m">\hat c</span>
+    is never exactly zero, so the parabola always gains a little: on average <span class="m">1/(n-2)</span> of what the
+    line leaves unexplained. That is why a gain in R² alone proves nothing. Adjusted R², which charges for each extra
+    coefficient, falls from 0.797 to 0.794 on 40 such points <span class="evidence measurement">measured</span>.</p>
+
+  <h2 id="nature">6 · Nature and privacy</h2>
+  <p>Rutherford and Geiger counted 10 097 α particles in 2608 intervals of 7.5 seconds (1910). The counts have mean 3.87
+    and variance 3.69, and they follow the Poisson law closely enough that the authors concluded the particles “are
+    emitted at random” <span class="evidence record">source</span>. Two gaps from such a source make a fair random bit,
+    whatever the rate, because both orders are equally likely <span class="evidence theorem">theorem</span>; HotBits
+    produces random numbers this way <span class="evidence record">source</span>. Memorylessness also protects
+    privacy. In the Loopix mix network each relay holds a message for an exponential time, so two messages waiting
+    together are equally likely to leave first, whatever order they came in. SSH did the opposite: each keystroke
+    left in its own packet at once, and since the gaps depend on the keys, an eavesdropper could search for passwords
+    50 times faster (Song, Wagner and Tian, 2001) <span class="evidence record">source</span>. Finally, on Galileo's
+    seven measurements of distance against height a parabola reaches R² = 0.990, yet it turns down just past the last
+    point: a high R² does not mean the right law <span class="evidence measurement">measured</span>
+    (<a href="nature.html">nature and privacy</a>).</p>
+
+  <h2 id="final">Final considerations</h2>
+  <p><span class="evidence opinion">opinion</span> Two lessons stand out. The first is to <strong>simulate the
+    definition, not the answer</strong>. Drawing exponential gaps and finding exponential gaps would prove nothing. Built
+    from independent slots, the simulation makes the theorem a prediction that could have failed. The second is to
+    <strong>read R² as a description, not as evidence for a model</strong>. Adding a term never lowers it, it equals
+    r² only in the one case where the term contributes nothing, and a curve that fits the points within their range
+    can still be wrong beyond it. Both exercises turn on the same habit: ask what the number would look like if the
+    idea were false.</p>
+
+  <h2 id="refs">References</h2>
+  <p class="small muted">Checked in December 2026: the two Philosophical Magazine papers and the SSH paper read in full;
+    HotBits, Loopix and Galileo's data as described in the project notes.</p>
+  <ol class="refs">
+    <li>E. Rutherford and H. Geiger, with a note by H. Bateman, The probability variations in the distribution of α particles, <em>Philosophical Magazine</em> S. 6, 20 (1910) 698–707.</li>
+    <li>E. C. Snow, Note on the paper by Prof. E. Rutherford and H. Geiger, <em>Philosophical Magazine</em> S. 6, 22 (1911) 198–200.</li>
+    <li>HotBits: genuine random numbers, generated by radioactive decay, Fourmilab (fourmilab.ch/hotbits), pages “How HotBits works”.</li>
+    <li>A. M. Piotrowska, J. Hayes, T. Elahi, S. Meiser, G. Danezis, The Loopix anonymity system, arXiv:1703.00536 (2017).</li>
+    <li>D. X. Song, D. Wagner, X. Tian, Timing analysis of keystrokes and timing attacks on SSH, <em>Proceedings of the 10th USENIX Security Symposium</em> (2001).</li>
+    <li>F. L. Ramsey and D. W. Schafer, <em>The Statistical Sleuth</em>, 3rd ed., Cengage Learning (2013), case study 10.1 (Galileo's data on the motion of falling bodies).</li>
+  </ol>
+
+</article>
+</main>
+<script type="module">
+  import { mountShell } from '../assets/js/ui/dom.js';
+  import { renderMath } from '../assets/js/ui/math.js';
+  import { hw10Shell } from './js/pages/shell.js';
+  mountShell(hw10Shell('essay.html'));
+  renderMath(document.querySelector('.essay'));
+</script>
+<script type="module" src="js/pages/essay-figures.js"></script>
+</body>
+</html>

@@ -13,7 +13,7 @@ import { m, M } from '../../../assets/js/ui/math.js';
 import { summary, regressionLines, angleBetween, standardise } from '../core/bivariate.js';
 import { kepler, galton, PLANETS } from '../core/datasets.js';
 
-import { frame, svgNode } from './frame.js';
+import { frame, svgNode } from '../../../assets/js/ui/frame.js';
 import { legend, evidenceHtml, abstract, anchor, cloudPlot, card, p, YX, XY, INK, MUTED } from './widgets.js';
 import { hw09Shell, PAGES, STICKY, MEMORY } from './shell.js';
 

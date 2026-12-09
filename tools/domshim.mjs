@@ -16,6 +16,7 @@ class El {
       contains: (c) => classes.has(c),
     };
     this.style = { props: {}, setProperty: (k, v) => { this.style.props[k] = v; } };
+    this.dataset = {};   // data-* attributes (plot.js's histogram writes data-outside)
   }
   set className(v) { this.attrs.class = v; }
   get className() { return this.attrs.class ?? ''; }

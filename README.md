@@ -18,6 +18,7 @@ assets/           the shared shell and maths, reused by every homework
     numeric.js      erfc, Φ, Φ⁻¹, incomplete gamma and beta, t and χ² laws and quantiles, line fit (hw04–hw06)
     samplers.js     normal, Gamma and Beta draws from the seeded generator (hw04–hw06)
     csv.js          RFC 4180 parsing in the browser (hw07's χ² page, hw09's two lines)
+    anscombe.js     Anscombe's quartet (hw09, hw10)
     rng.js          seeded xoshiro128** for reproducible simulations (never for keys)
   js/ui/
     site.js         author, course, repository link — edit here
@@ -31,6 +32,7 @@ assets/           the shared shell and maths, reused by every homework
     page.js         startPage(): state in the URL, remembered between pages; optional in-place redraws
     grid.js         SVG scatter on an integer lattice
     linechart.js    small multi-series line chart
+    frame.js        an empty SVG scatter frame with its scales, for drawings plot() cannot make (hw09, hw10)
     plot.js         continuous axes (linear/log): lines, steps, error bars, histograms on a real axis, paths; density histograms
     barchart.js     bars (histograms, counts) with a theory overlay
     heatmap.js      an n × n grid on a canvas (2-D spectra), with hover and click
@@ -122,10 +124,18 @@ hw09/             homework 9 — correlation, least squares, the two regression 
   index.html correlation.html regression.html two-lines.html independence.html nature.html essay.html
   css/hw09.css      signed rectangles, residual squares, the editable scatter, joint tables
   js/core/          the maths, documented for study: bivariate (summary, least squares, both lines, the geometric-
-                    mean check, the angle, joint moments), datasets (Anscombe, Galton, the planets, generated clouds,
+                    mean check, the angle, joint moments), datasets (Anscombe from assets, Galton, the planets, generated clouds,
                     the joint tables)
-  js/pages/         shell.js, inputs.js (the input dock), widgets.js, frame.js (an SVG frame with its scales),
+  js/pages/         shell.js, inputs.js (the input dock), widgets.js,
                     editor.js (drag, add, remove points), essay-figures.js, one *-page.js per page
+hw10/             homework 10 — the Poisson process (arrival and interarrival times), the parabola and R²
+  index.html interarrival.html arrivals.html parabola.html r-squared.html nature.html essay.html
+  css/hw10.css      steps, the split bar of R², tight data tables
+  js/core/          the maths, documented for study: poisson (the slotted simulation with geometric skipping,
+                    Exponential, Erlang and Poisson laws, ECDF, Kolmogorov distance), polyfit (normal equations,
+                    3×3 elimination, line and parabola, R², the bridge R²_par = r² + ĉ²Σq²/SST, adjusted R²),
+                    datasets (hw09's five points, Anscombe II, symmetric y = x², a generated noisy curve)
+  js/pages/         shell.js, inputs.js (the input dock), widgets.js, essay-figures.js, one *-page.js per page
 tools/            development aids; not part of the published site
 docs/             the specification and the conventions (not committed)
 ```

@@ -6,7 +6,7 @@
 
 import { el } from '../../../assets/js/ui/dom.js';
 import { summary, regressionLines, invalidReason } from '../core/bivariate.js';
-import { frame, svgNode } from './frame.js';
+import { frame, svgNode } from '../../../assets/js/ui/frame.js';
 import { range } from './widgets.js';
 
 export const MAX_EDIT = 150;

@@ -15,7 +15,7 @@ import { summary, leastSquares, sseAlongSlope, standardise } from '../core/bivar
 import { bivariateNormal } from '../core/datasets.js';
 
 import { readInputs, dock, rejected } from './inputs.js';
-import { frame, svgNode } from './frame.js';
+import { frame, svgNode } from '../../../assets/js/ui/frame.js';
 import { legend, symbols, evidenceHtml, abstract, anchor, card, p, h3, YX, INK, MUTED } from './widgets.js';
 import { hw09Shell, PAGES, STICKY, MEMORY } from './shell.js';
 
