@@ -159,6 +159,18 @@ export function binomialPmf(n, k, p) {
   return Math.exp(lnC + k * Math.log(p) + (n - k) * Math.log(1 - p));
 }
 
+/**
+ * Poisson probability P(N(t) = k) = e^(−μ) μ^k / k!, with μ = λt.
+ * Category: probability mass function. Computed in logs (k ln μ − μ − ln k!) so that large k or μ
+ * neither overflow nor underflow before the end. hw10: the law of the count N(t) ~ Poisson(λt) of a
+ * Poisson process; hw11: the limit of the binomial and multinomial with np = λ fixed.
+ */
+export function poissonPmf(k, mu) {
+  if (k < 0) return 0;
+  if (mu === 0) return k === 0 ? 1 : 0;
+  return Math.exp(k * Math.log(mu) - mu - lnGamma(k + 1));
+}
+
 /** Geometric waiting time: the number of tries T until the first success when
  *  each try succeeds with probability p. P(T = t) = (1 − p)^(t−1) p,
  *  E[T] = 1/p, median ≈ ln 2 / p (exactly ⌈ln ½ / ln(1 − p)⌉). Brute force,
@@ -275,4 +287,39 @@ export function correlation(a, b) {
 export function compare(measured, theory, se) {
   const diff = measured - theory, z = se > 0 ? diff / se : NaN;
   return { measured, theory, diff, se, z, ok: Math.abs(z) <= 3 };
+}
+
+/* ---------- empirical against theoretical (from hw10, shared since hw11) ---------- */
+
+/**
+ * The empirical CDF of a sample as staircase points [x, F̂(x)], for plot()'s `step` layer.
+ * Category: descriptive statistics. F̂(x) = (number of values ≤ x)/m; it jumps by 1/m at each value.
+ * At most `max` steps are kept (every k-th value), so 10⁴ values do not become 10⁴ SVG points.
+ */
+export function ecdfPoints(sorted, max = 400) {
+  const m = sorted.length, every = Math.max(1, Math.ceil(m / max)), out = [[0, 0]];
+  for (let i = every - 1; i < m; i += every) out.push([sorted[i], (i + 1) / m]);
+  if (out[out.length - 1][1] < 1) out.push([sorted[m - 1], 1]);
+  return out;
+}
+
+/**
+ * Kolmogorov distance D = sup_x |F̂(x) − F(x)| between the empirical CDF of a sorted sample and a
+ * continuous CDF F, with the place where it is reached.
+ * Category: goodness of fit (the Kolmogorov–Smirnov statistic). F̂ jumps at each value x₍ᵢ₎ from
+ * (i − 1)/m to i/m, so the supremum is reached at a jump: D = max_i max(i/m − F(x₍ᵢ₎), F(x₍ᵢ₎) − (i − 1)/m).
+ * Scale: if the sample really comes from F, D is typically about 0.87/√m (the median of
+ * Kolmogorov's limit law divided by √m): 0.9 % for m = 10⁴, 2 % for m = 2 000. A D well
+ * above ~1.36/√m (the 5 % critical value) would say the law is wrong.
+ * @returns {{D: number, at: number}}
+ */
+export function kolmogorov(sorted, cdf) {
+  const m = sorted.length;
+  let D = 0, at = sorted[0];
+  for (let i = 0; i < m; i++) {
+    const F = cdf(sorted[i]);
+    const d = Math.max((i + 1) / m - F, F - i / m);
+    if (d > D) { D = d; at = sorted[i]; }
+  }
+  return { D, at };
 }

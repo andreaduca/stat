@@ -12,7 +12,10 @@
 
 import { SeededRng } from '../../../assets/js/core/rng.js';
 import { gammaP } from '../../../assets/js/core/numeric.js';
-import { lnGamma } from '../../../assets/js/core/stats.js';
+import { lnGamma, poissonPmf } from '../../../assets/js/core/stats.js';
+
+/* moved to assets/js/core/stats.js when hw11 became their second user; re-exported so hw10's pages are unchanged */
+export { poissonPmf, ecdfPoints, kolmogorov } from '../../../assets/js/core/stats.js';
 
 /* ---------- 1 · simulation from the definition ---------- */
 
@@ -89,18 +92,6 @@ export function arrivalSamples({ seed, lambda, n, paths, p = SLOT_P }) {
 /* ---------- 2 · the theoretical laws ---------- */
 
 /**
- * Poisson probability P(N(t) = k) = e^(−μ) μ^k / k!, with μ = λt.
- * Category: probability mass function. Computed in logs (k ln μ − μ − ln k!) so that large k or μ
- * neither overflow nor underflow before the end. This is the definition of the process:
- * N(t) ~ Poisson(λt), and it is the only fact the two proofs start from.
- */
-export function poissonPmf(k, mu) {
-  if (k < 0) return 0;
-  if (mu === 0) return k === 0 ? 1 : 0;
-  return Math.exp(k * Math.log(mu) - mu - lnGamma(k + 1));
-}
-
-/**
  * Exponential law Exp(λ): density f(t) = λ e^(−λt), CDF F(t) = 1 − e^(−λt), t ≥ 0.
  * Category: continuous distribution. Mean 1/λ, variance 1/λ².
  * Origin (the first proof): P(T₁ > t) = P(no arrival in [0, t]) = P(N(t) = 0) = e^(−λt).
@@ -136,39 +127,6 @@ export function erlangCdfSum(n, lambda, t) {
 }
 
 /* ---------- 3 · empirical against theoretical ---------- */
-
-/**
- * The empirical CDF of a sample as staircase points [x, F̂(x)], for plot()'s `step` layer.
- * Category: descriptive statistics. F̂(x) = (number of values ≤ x)/m; it jumps by 1/m at each value.
- * At most `max` steps are kept (every k-th value), so 10⁴ values do not become 10⁴ SVG points.
- */
-export function ecdfPoints(sorted, max = 400) {
-  const m = sorted.length, every = Math.max(1, Math.ceil(m / max)), out = [[0, 0]];
-  for (let i = every - 1; i < m; i += every) out.push([sorted[i], (i + 1) / m]);
-  if (out[out.length - 1][1] < 1) out.push([sorted[m - 1], 1]);
-  return out;
-}
-
-/**
- * Kolmogorov distance D = sup_x |F̂(x) − F(x)| between the empirical CDF of a sorted sample and a
- * continuous CDF F, with the place where it is reached.
- * Category: goodness of fit (the Kolmogorov–Smirnov statistic). F̂ jumps at each value x₍ᵢ₎ from
- * (i − 1)/m to i/m, so the supremum is reached at a jump: D = max_i max(i/m − F(x₍ᵢ₎), F(x₍ᵢ₎) − (i − 1)/m).
- * Scale: if the sample really comes from F, D is typically about 0.87/√m (the median of
- * Kolmogorov's limit law divided by √m): 0.9 % for m = 10⁴, 2 % for m = 2 000. A D well
- * above ~1.36/√m (the 5 % critical value) would say the law is wrong.
- * @returns {{D: number, at: number}}
- */
-export function kolmogorov(sorted, cdf) {
-  const m = sorted.length;
-  let D = 0, at = sorted[0];
-  for (let i = 0; i < m; i++) {
-    const F = cdf(sorted[i]);
-    const d = Math.max((i + 1) / m - F, F - i / m);
-    if (d > D) { D = d; at = sorted[i]; }
-  }
-  return { D, at };
-}
 
 /**
  * Memorylessness, measured: among the gaps longer than s, how much longer than s they are.
