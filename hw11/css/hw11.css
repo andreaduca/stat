@@ -10,3 +10,6 @@ ol.steps li { margin: 4px 0; }
 .cols h3.panel-title:first-child { margin-top: 0; }
 /* on a phone, let the page names of the "where answered" table wrap (one is three words long) */
 @media (max-width: 480px) { table.data.wrap td:first-child { white-space: normal; min-width: 6.5em; } }
+/* a table that must fit a phone without scrolling: narrower cells, smaller type (as hw10) */
+table.data.tight td, table.data.tight th { padding-left: 4px; padding-right: 4px; }
+@media (max-width: 420px) { table.data.tight { font-size: .8rem; } }

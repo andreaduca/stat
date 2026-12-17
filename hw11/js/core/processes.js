@@ -207,6 +207,9 @@ export function invalidReason({ x0, sigma, mu, theta, m, T, paths }) {
   if (bad(theta) || theta <= 0 || theta > 20) return `the pull θ must be above 0 and at most 20 (got ${theta}).`;
   if (bad(m) || m < -100 || m > 100) return `the level m must be between −100 and 100 (got ${m}).`;
   if (bad(T) || T < 1 || T > 20) return `the horizon T must be between 1 and 20 (got ${T}).`;
+  // GBM's variance grows like e^(σ²T): beyond σ²T = 9 (e⁹ ≈ 8 000) the mean is carried by paths so rare that no
+  // sample of 10 000 contains them, and the pictures would be one huge path and a flat line
+  if (sigma * sigma * T > 9) return `σ²T must be at most 9, because GBM's variance grows like e^(σ²T) (got σ²T = ${+(sigma * sigma * T).toFixed(2)}); lower σ or T.`;
   if (!Number.isInteger(paths) || paths < 200 || paths > 10000) return `the number of paths must be a whole number from 200 to 10 000 (got ${paths}).`;
   return null;
 }

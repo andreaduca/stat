@@ -14,7 +14,8 @@ assets/           the shared shell and maths, reused by every homework
     curve.js        elliptic-curve points, group law, scalar multiplication
     secp256k1.js    secp256k1 at full size, Jacobian coordinates (hw02 keys, hw03 ElGamal and searches)
     stats.js        χ² with exact p-values, z-tests, Bonferroni, Wilson, reference laws, entropy, sample moments,
-                    quantiles, correlation, measured-vs-theory z-scores
+                    quantiles, correlation, measured-vs-theory z-scores; since hw11 the Poisson pmf, the ECDF and
+                    the Kolmogorov distance (moved from hw10)
     numeric.js      erfc, Φ, Φ⁻¹, incomplete gamma and beta, t and χ² laws and quantiles, line fit (hw04–hw06)
     samplers.js     normal, Gamma and Beta draws from the seeded generator (hw04–hw06)
     csv.js          RFC 4180 parsing in the browser (hw07's χ² page, hw09's two lines)
@@ -135,6 +136,15 @@ hw10/             homework 10 — the Poisson process (arrival and interarrival 
                     Exponential, Erlang and Poisson laws, ECDF, Kolmogorov distance), polyfit (normal equations,
                     3×3 elimination, line and parabola, R², the bridge R²_par = r² + ĉ²Σq²/SST, adjusted R²),
                     datasets (hw09's five points, Anscombe II, symmetric y = x², a generated noisy curve)
+  js/pages/         shell.js, inputs.js (the input dock), widgets.js, essay-figures.js, one *-page.js per page
+hw11/             homework 11 — GBM and Ornstein–Uhlenbeck from hw04's walk, the Poisson limit of the multinomial,
+                  Markov's and Chebyshev's inequalities
+  index.html processes.html compare.html poisson-limit.html inequalities.html nature.html essay.html
+  css/hw11.css      steps, tight data tables
+  js/core/          the maths, documented for study: processes (walk → Brownian motion, GBM and OU on the same
+                    shocks with exact steps, their moments, lognormal law, memory slopes), multinomial (pmf and
+                    marginal in logs, exact total-variation distance to the Poisson laws, Le Cam's bound,
+                    covariance), inequalities (Markov, Chebyshev, four reference laws, the extremal laws)
   js/pages/         shell.js, inputs.js (the input dock), widgets.js, essay-figures.js, one *-page.js per page
 tools/            development aids; not part of the published site
 docs/             the specification and the conventions (not committed)

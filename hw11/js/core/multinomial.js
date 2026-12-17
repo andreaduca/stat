@@ -62,13 +62,23 @@ const cutoff = (lambda) => Math.ceil(lambda + 10 * Math.sqrt(lambda) + 25);
  * @returns {{joint: number, marginal: number}}
  */
 export function tvDistance(n, l1, l2) {
-  const K1 = Math.min(n, cutoff(l1)), K2 = Math.min(n, cutoff(l2));
-  let diff = 0, massM = 0, massP = 0;
+  const K1 = Math.min(n, cutoff(l1)), K2 = Math.min(n, cutoff(l2)), J = Math.min(n, K1 + K2);
+  // tables, so the double sum costs one exp per term: ln n!/(n−j)!, ln a!, and the per-trial logs
+  const lf = new Float64Array(J + 1), lfact = new Float64Array(Math.max(K1, K2) + 1);
+  for (let j = 1; j <= J; j++) lf[j] = lf[j - 1] + Math.log(n - j + 1);
+  for (let a = 1; a < lfact.length; a++) lfact[a] = lfact[a - 1] + Math.log(a);
+  const q = (l1 + l2) / n, ln1 = Math.log(l1 / n), ln2 = Math.log(l2 / n), lnRest = Math.log1p(-q);
   const p1 = Array.from({ length: K1 + 1 }, (_, a) => poissonPmf(a, l1));
   const p2 = Array.from({ length: K2 + 1 }, (_, b) => poissonPmf(b, l2));
+  let diff = 0, massM = 0, massP = 0;
   for (let a = 0; a <= K1; a++) {
     for (let b = 0; b <= K2; b++) {
-      const M = multinomialPmf(n, l1, l2, a, b), P = p1[a] * p2[b];
+      const P = p1[a] * p2[b];
+      let M = 0;
+      if (a + b <= n) {
+        const rest = n - a - b;
+        M = Math.exp(lf[a + b] - lfact[a] - lfact[b] + (a ? a * ln1 : 0) + (b ? b * ln2 : 0) + (rest ? rest * lnRest : 0));
+      }
       diff += Math.abs(M - P); massM += M; massP += P;
     }
   }

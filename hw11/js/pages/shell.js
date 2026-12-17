@@ -6,17 +6,17 @@
    the home page's list as its phase is finished */
 export const PAGES = [
   { href: 'index.html', label: 'Home', built: true },
-  { href: 'processes.html', label: 'GBM and OU', built: false,
+  { href: 'processes.html', label: 'GBM and OU', built: true,
     blurb: 'hw04’s random walk, rescaled into Brownian motion, then changed by one line into Geometric Brownian Motion (the step grows with the level) and into the Ornstein–Uhlenbeck process (a pull back to a level), all three on the same random shocks.' },
-  { href: 'compare.html', label: 'Comparing the paths', built: false,
+  { href: 'compare.html', label: 'Comparing the paths', built: true,
     blurb: 'The three processes measured on 2 000 paths against their exact laws: a spread that explodes or settles, a lognormal against a normal, a shock never forgotten or forgotten exponentially.' },
-  { href: 'poisson-limit.html', label: 'The Poisson limit', built: false,
+  { href: 'poisson-limit.html', label: 'The Poisson limit', built: true,
     blurb: 'n trials with two rare outcomes of probability λ₁/n and λ₂/n: the multinomial counts tend to two independent Poisson variables, proved term by term, with the exact distance shrinking like 1/n.' },
-  { href: 'inequalities.html', label: 'Markov and Chebyshev', built: false,
+  { href: 'inequalities.html', label: 'Markov and Chebyshev', built: true,
     blurb: 'Both inequalities proved for sums and for integrals, the laws that reach them exactly, and how far they are from the true tails of common laws and of the simulated processes.' },
-  { href: 'nature.html', label: 'Nature, universe, geometry', built: false,
+  { href: 'nature.html', label: 'Nature, universe, geometry', built: true,
     blurb: 'Where the same mathematics appears: Brownian motion and the size of atoms, a particle held by friction, the ocean as a memory of the weather, growth in a noisy world, bombs falling at random, and the thin shell of a high-dimensional sphere.' },
-  { href: 'essay.html', label: 'Essay', built: false,
+  { href: 'essay.html', label: 'Essay', built: true,
     blurb: 'The argument in prose, with the measured numbers and the evidence behind each claim.' },
 ];
 

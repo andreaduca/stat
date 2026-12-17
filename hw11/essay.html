@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Essay · Random growth, mean reversion, rare events and tail bounds · HW11</title>
+<link rel="stylesheet" href="../assets/css/base.css">
+<link rel="stylesheet" href="css/hw11.css">
+</head>
+<body>
+<!-- Written by Claude at the author's request (as hw02–hw10), from standard theory and from the results of these
+     pages. There are no HW11 notes. The measured numbers are those of the pages at their defaults (seed 20261231,
+     x₀ = 1, σ = 0.4, μ = 0.15, θ = 1, m = 2, T = 5, 2 000 paths; λ₁ = 2, λ₂ = 3) and were checked on 17 Dec 2026
+     (docs/plans/hw11.md); recompute and update them if the code or the defaults change. -->
+<main class="wrap">
+<article class="essay">
+
+  <h1>One loop, two fates; many trials, rare events; and how far a tail can reach</h1>
+  <p class="byline">Geometric Brownian motion and the Ornstein–Uhlenbeck process; the Poisson limit of the multinomial;
+    Markov's and Chebyshev's inequalities · Statistics · MSc Cybersecurity, Sapienza · Homework 11 · December 2026</p>
+
+  <section class="card abstract" aria-label="abstract">
+    <h2>Abstract</h2>
+    <p>hw04's random walk, rescaled, becomes Brownian motion. Changing one line of its loop gives Geometric Brownian
+      Motion, whose step grows with the level, and another gives the Ornstein–Uhlenbeck process, which is pulled back
+      to a level. Run on the same random shocks, the first spreads without bound, ends lognormal and never forgets a
+      shock. The second settles at a fixed spread, ends normal and forgets each shock exponentially. For the second
+      exercise, a multinomial with n trials and rare categories of probability λᵢ/n tends to independent Poisson
+      counts, and the exact distance falls like 1/n. For the third, Markov's inequality follows from one comparison,
+      a·1{X ≥ a} ≤ X, for discrete and continuous laws alike, and Chebyshev's is Markov applied to (X − μ)². Both are
+      reached exactly by some law, so neither can be improved without knowing more.</p>
+  </section>
+
+  <p class="evidence-key small">Each claim is labelled with its evidence:
+    <span class="evidence theorem">theorem</span> proved on the pages ·
+    <span class="evidence measurement">measured</span> computed here ·
+    <span class="evidence record">source</span> a published result (checked in December 2026) ·
+    <span class="evidence opinion">opinion</span> the author's view.</p>
+
+  <h2 id="loop">1 · One loop, three processes</h2>
+  <p>hw04's walk adds a step of ±1 at each tick. With steps of <span class="m">\pm\sqrt{\Delta t}</span> on a grid of
+    width <span class="m">\Delta t</span>, its variance at time <span class="m">t</span> is exactly
+    <span class="m">t</span>, and as <span class="m">\Delta t \to 0</span> the walk becomes Brownian motion
+    <span class="m">W(t)</span> (Donsker's theorem) <span class="evidence theorem">theorem</span>. Writing the loop with
+    a shock <span class="m">dW</span>, the exercise asks for two changes:</p>
+  <div class="M">\text{BM:}\ \ dB &amp;= \sigma\, dW \\ \text{GBM:}\ \ dS &amp;= \mu S\, dt + \sigma S\, dW \\ \text{OU:}\ \ dX &amp;= \theta(m - X)\, dt + \sigma\, dW</div>
+  <p>In GBM the shock is multiplied by the level: it describes quantities that grow by percentages, such as
+    populations, prices or wealth. In OU a pull of strength <span class="m">\theta</span> draws the path back toward
+    <span class="m">m</span>. The simulation uses the exact transitions of both laws, so the comparison with theory has
+    no discretisation error, and it feeds <strong>the same shocks</strong> to all three processes. Any difference
+    between the paths therefore comes from the rule alone (<a href="processes.html">GBM and OU</a>).</p>
+
+  <h2 id="compare">2 · Comparing the paths</h2>
+  <p>Solving the two equations gives everything the pages measure <span class="evidence theorem">theorem</span>.
+    GBM is <span class="m">S(t) = S_0 \exp\big((\mu - \sigma^2/2)t + \sigma W(t)\big)</span>, so its logarithm is
+    normal and <span class="m">S(t)</span> is lognormal, with mean <span class="m">S_0 e^{\mu t}</span> and variance
+    <span class="m">S_0^2 e^{2\mu t}(e^{\sigma^2 t} - 1)</span>, which grows without bound. OU is normal with mean
+    <span class="m">m + (x_0 - m)e^{-\theta t}</span> and variance
+    <span class="m">\sigma^2(1 - e^{-2\theta t})/2\theta</span>, which levels off at
+    <span class="m">\sigma^2/2\theta</span>.</p>
+  <p>At the defaults both means end near 2 at <span class="m">T = 5</span>: 2.105 for GBM against 2.117, 1.991 for OU
+    against 1.993. The spreads differ completely: standard deviation 2.28 for GBM against 2.34, and 0.279 for OU against
+    0.283 <span class="evidence measurement">measured</span>. The law at <span class="m">T</span> passes the Kolmogorov
+    test in both cases, with <span class="m">D = 0.016</span> against the lognormal and 0.015 against the normal, under
+    the 5 % threshold of 0.030. Because the lognormal is skewed, 66.7 % of the GBM paths end below their own mean
+    (exact <span class="m">\Phi(\sigma\sqrt T/2) = 67.3\%</span>): a few large paths carry the mean
+    (<a href="compare.html">Comparing the paths</a>).</p>
+  <figure class="fig">
+    <div data-fig="spread"></div>
+    <figcaption>Standard deviation over time on 2 000 paths at the pages' default seed, with the exact formulas
+      dashed. One spread keeps growing; the other stops at <span class="m">\sqrt{\sigma^2/2\theta} = 0.283</span>.</figcaption>
+  </figure>
+  <p>The deepest difference is <strong>memory</strong>. Take the regression slope of the value at
+    <span class="m">t_0 + \tau</span> on the value at <span class="m">t_0</span>, across paths. For
+    <span class="m">\ln S</span> it is 1 at every delay: a shock is never forgotten. For OU it is
+    <span class="m">e^{-\theta\tau}</span>, so half of any deviation is gone after <span class="m">\ln 2/\theta</span>
+    <span class="evidence theorem">theorem</span>. After that half-life the OU paths keep 0.502 of their deviation and
+    the GBM paths 0.991 <span class="evidence measurement">measured</span>.</p>
+
+  <h2 id="limit">3 · The Poisson limit of the multinomial</h2>
+  <p>Repeat <span class="m">n</span> independent trials, each ending in category 1 with probability
+    <span class="m">\lambda_1/n</span>, in category 2 with probability <span class="m">\lambda_2/n</span>, or in
+    neither. The counts <span class="m">(N_1, N_2)</span> are multinomial. Write the probability of
+    <span class="m">(a, b)</span> as a product of factors, each with a limit as <span class="m">n \to \infty</span>
+    and <span class="m">a</span>, <span class="m">b</span> fixed:</p>
+  <div class="M">\frac{n!}{a!\,b!\,(n-a-b)!}\Big(\frac{\lambda_1}{n}\Big)^{a}\Big(\frac{\lambda_2}{n}\Big)^{b}\Big(1 - \frac{\lambda_1 + \lambda_2}{n}\Big)^{n-a-b} \\ &amp;\to \frac{\lambda_1^a e^{-\lambda_1}}{a!} \cdot \frac{\lambda_2^b e^{-\lambda_2}}{b!}</div>
+  <p>The ratio <span class="m">n!/((n-a-b)!\,n^{a+b})</span> tends to 1, the last power tends to
+    <span class="m">e^{-(\lambda_1 + \lambda_2)}</span>, and the product splits: the limit is <strong>two independent
+    Poisson laws</strong> <span class="evidence theorem">theorem</span>. Independence appears in the limit: at finite
+    <span class="m">n</span> the counts compete for the same trials, with covariance
+    <span class="m">-\lambda_1\lambda_2/n</span>, which goes to 0. With one category, this is the classical
+    Binomial(n, λ/n) → Poisson(λ).</p>
+  <p>The convergence can be measured exactly, without simulation. For <span class="m">\lambda_1 = 2</span>,
+    <span class="m">\lambda_2 = 3</span>, the total-variation distance between the two joint laws is 0.071 at
+    <span class="m">n = 20</span> and <span class="m">1.22 \times 10^{-5}</span> at <span class="m">n = 100\,000</span>,
+    falling like <span class="m">1.22/n</span> <span class="evidence measurement">measured</span>. It stays below
+    Le Cam's bound <span class="m">(\lambda_1 + \lambda_2)^2/n</span>, which couples each trial with a Poisson variable
+    <span class="evidence theorem">theorem</span> (<a href="poisson-limit.html">The Poisson limit</a>).</p>
+  <figure class="fig">
+    <div data-fig="limit"></div>
+    <figcaption>The exact distance against <span class="m">n</span> on logarithmic axes: a straight line falling one
+      decade per decade is <span class="m">1/n</span>.</figcaption>
+  </figure>
+
+  <h2 id="bounds">4 · Markov and Chebyshev</h2>
+  <p><strong>Markov.</strong> If <span class="m">X \ge 0</span> and <span class="m">a &gt; 0</span>, then
+    <span class="m">P(X \ge a) \le \mathrm{E}X/a</span>. For a discrete law, split the sum
+    <span class="m">\mathrm{E}X = \sum x\,p(x)</span> at <span class="m">a</span>, drop the part below (it is not
+    negative), and in the part that is left replace each <span class="m">x \ge a</span> by <span class="m">a</span>, which can only make it smaller. For a density the same steps
+    run on <span class="m">\int_0^\infty x f(x)\,dx</span>. Both are one inequality between random variables,</p>
+  <div class="M">a \cdot \mathbf{1}_{X \ge a} \le X,</div>
+  <p>whose expectation is Markov's inequality for every law at once <span class="evidence theorem">theorem</span>.
+    <strong>Chebyshev</strong> applies Markov to <span class="m">(X - \mu)^2</span> with threshold
+    <span class="m">k^2\sigma^2</span>: <span class="m">P(|X - \mu| \ge k\sigma) \le 1/k^2</span>. Applying Markov to
+    <span class="m">e^{sX}</span> instead gives hw04's Chernoff bound, and Chebyshev applied to a sample mean gives
+    the weak law of large numbers in one line.</p>
+  <p>Neither bound can be improved for all laws, because a law reaches each one exactly: the values 0 and
+    <span class="m">a</span> for Markov, and three points <span class="m">\mu - k\sigma</span>,
+    <span class="m">\mu</span>, <span class="m">\mu + k\sigma</span> for Chebyshev
+    <span class="evidence theorem">theorem</span>. For ordinary laws they are loose. At three standard deviations
+    Chebyshev allows 11.1 % where a normal has 0.27 %. On the simulated processes, 10.8 % of the GBM paths end above
+    twice their mean (exact 11.1 %, Markov's bound 50 %), and 4.8 % of the OU paths end more than two standard
+    deviations from theirs (exact 4.6 %, Chebyshev's bound 25 %) <span class="evidence measurement">measured</span>
+    (<a href="inequalities.html">Markov and Chebyshev</a>).</p>
+
+  <h2 id="nature">5 · Nature, universe, geometry</h2>
+  <p>Einstein's √t law turned the spread of a grain in water into a formula for Avogadro's number. Perrin measured
+    that number five ways, Brownian displacements among them, and found 60 to 68 × 10²²
+    <span class="evidence record">source</span>. A bead held in an
+    optical trap is an OU process: the pull is stiffness over friction, and the plateau
+    <span class="m">\sigma^2/2\theta</span> is <span class="m">k_BT/\alpha</span>, which is how such traps are
+    calibrated (Neuman and Block) <span class="evidence record">source</span>. Hasselmann modelled climate as the
+    ocean integrating random weather, a random walk that a stabilising feedback turns into a stationary first-order
+    Markov process <span class="evidence record">source</span>. Lewontin and Cohen showed that a population's expected
+    size can grow while its probability of extinction tends to 1, the gap between the arithmetic and the geometric
+    mean <span class="evidence record">source</span>; in GBM that gap is <span class="m">\sigma^2/2</span>
+    <span class="evidence theorem">theorem</span>. Clarke's 537 flying bombs on 576 squares of south London match the
+    Poisson law, <span class="m">\chi^2 = 1.17</span> on 4 degrees of freedom
+    <span class="evidence record">source</span>, recomputed here to the printed digits
+    <span class="evidence measurement">measured</span>. Chebyshev alone keeps the air of a room spread evenly, and
+    puts almost every point of a high-dimensional Gaussian near a sphere of radius <span class="m">\sqrt d</span>
+    <span class="evidence theorem">theorem</span> (<a href="nature.html">nature, universe, geometry</a>).</p>
+
+  <h2 id="final">Final considerations</h2>
+  <p><span class="evidence opinion">opinion</span> Three lessons stand out. The first is that <strong>a small change in
+    the rule can matter more than the noise</strong>. GBM and OU run on identical shocks, yet one forgets nothing and
+    spreads forever while the other settles; describing a system means finding its rule, not only its noise. The
+    second is that <strong>a limit theorem is a statement about a distance</strong>. "The multinomial tends to
+    Poisson" becomes useful only with a rate, here <span class="m">1/n</span>, which says when the approximation can
+    be trusted. The third is that <strong>the weakest assumptions give the weakest bounds, and they are still worth
+    having</strong>. Markov and Chebyshev know only a mean and a variance, so they are loose for any particular law;
+    but they hold for every law, which is exactly why they prove the law of large numbers and why they still apply
+    when the true distribution is unknown.</p>
+
+  <h2 id="refs">References</h2>
+  <p class="small muted">Checked in December 2026: Clarke, Hasselmann and Perrin read in the original; Neuman and Block
+    in the calibration sections; Lewontin and Cohen in the abstract; Uhlenbeck and Ornstein, and Le Cam, from their
+    catalogue records, as described in the project notes.</p>
+  <ol class="refs">
+    <li>J. Perrin, Discontinuous structure of matter, Nobel lecture, 11 December 1926.</li>
+    <li>G. E. Uhlenbeck and L. S. Ornstein, On the theory of the Brownian motion, <em>Physical Review</em> 36 (1930) 823–841.</li>
+    <li>K. C. Neuman and S. M. Block, Optical trapping, <em>Review of Scientific Instruments</em> 75 (2004) 2787–2809.</li>
+    <li>K. Hasselmann, Stochastic climate models, Part I: Theory, <em>Tellus</em> 28 (1976) 473–485.</li>
+    <li>R. C. Lewontin and D. Cohen, On population growth in a randomly varying environment, <em>Proceedings of the National Academy of Sciences</em> 62 (1969) 1056–1060.</li>
+    <li>R. D. Clarke, An application of the Poisson distribution, <em>Journal of the Institute of Actuaries</em> 72 (1946) 481.</li>
+    <li>L. Le Cam, An approximation theorem for the Poisson binomial distribution, <em>Pacific Journal of Mathematics</em> 10 (1960) 1181–1197.</li>
+  </ol>
+
+</article>
+</main>
+<script type="module">
+  import { mountShell } from '../assets/js/ui/dom.js';
+  import { renderMath } from '../assets/js/ui/math.js';
+  import { hw11Shell } from './js/pages/shell.js';
+  mountShell(hw11Shell('essay.html'));
+  renderMath(document.querySelector('.essay'));
+</script>
+<script type="module" src="js/pages/essay-figures.js"></script>
+</body>
+</html>
